@@ -203,6 +203,7 @@ function DashboardContent() {
     isOpenManual: true,
     openHour: "",
     closeHour: "",
+    openDays: "",
     closedMessage: "",
     staticQrisString: "",
     midtransServerKey: "",
@@ -659,6 +660,7 @@ function DashboardContent() {
             isOpenManual: json.shop.isOpenManual !== false,
             openHour: json.shop.openHour || "",
             closeHour: json.shop.closeHour || "",
+            openDays: json.shop.openDays || "",
             closedMessage: json.shop.closedMessage || "",
             staticQrisString: "",
             midtransServerKey: "",
@@ -843,6 +845,7 @@ function DashboardContent() {
       isOpenManual: s.isOpenManual !== false,
       openHour: s.openHour || "",
       closeHour: s.closeHour || "",
+      openDays: s.openDays || "",
       closedMessage: s.closedMessage || "",
       staticQrisString: "",
       midtransServerKey: "",
@@ -896,6 +899,7 @@ function DashboardContent() {
           (data.shop.openHour || "").trim() ||
         (settingsForm.closeHour || "").trim() !==
           (data.shop.closeHour || "").trim() ||
+        (settingsForm.openDays || "") !== (data.shop.openDays || "") ||
         (settingsForm.closedMessage || "").trim() !==
           (data.shop.closedMessage || "").trim() ||
         Boolean(settingsForm.midtransIsProd) !==
@@ -973,6 +977,7 @@ function DashboardContent() {
         isOpenManual: settingsForm.isOpenManual,
         openHour: settingsForm.openHour,
         closeHour: settingsForm.closeHour,
+        openDays: settingsForm.openDays,
         closedMessage: settingsForm.closedMessage,
         midtransIsProd: settingsForm.midtransIsProd,
       };
@@ -1036,6 +1041,7 @@ function DashboardContent() {
             isOpenManual: s.isOpenManual !== false,
             openHour: s.openHour || "",
             closeHour: s.closeHour || "",
+            openDays: s.openDays || "",
             closedMessage: s.closedMessage || "",
             staticQrisString: "",
             midtransServerKey: "",

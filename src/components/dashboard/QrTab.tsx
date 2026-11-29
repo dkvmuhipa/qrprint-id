@@ -12,6 +12,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
+import { formatOpenDaysLabel } from "@/lib/shop-hours";
 import {
   downloadShopStoryCardPng,
   POSTER_THEMES,
@@ -532,9 +533,18 @@ export function QrTab({
                   <p className="mt-0.5 truncate text-[9px] text-white/75">
                     {shop.city ? `${shop.city} · ` : ""}
                     {shop.address}
-                    {shop.openHour && shop.closeHour
-                      ? ` · Buka ${shop.openHour}–${shop.closeHour}`
-                      : ""}
+                    {(() => {
+                      const daysLabel = formatOpenDaysLabel(shop.openDays);
+                      const hoursLabel =
+                        shop.openHour && shop.closeHour
+                          ? `${shop.openHour}–${shop.closeHour}`
+                          : "";
+                      const sched =
+                        daysLabel && hoursLabel
+                          ? `${daysLabel} · ${hoursLabel}`
+                          : daysLabel || hoursLabel;
+                      return sched ? ` · Buka ${sched}` : "";
+                    })()}
                   </p>
                 </div>
 

@@ -47,6 +47,7 @@ export async function GET(request: Request) {
         isOpenManual: true,
         openHour: true,
         closeHour: true,
+        openDays: true,
         closedMessage: true,
         createdAt: true,
       },
@@ -66,6 +67,7 @@ export async function GET(request: Request) {
           isOpenManual: s.isOpenManual,
           openHour: s.openHour,
           closeHour: s.closeHour,
+          openDays: s.openDays,
           closedMessage: s.closedMessage,
         });
         return {

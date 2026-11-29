@@ -42,6 +42,7 @@ export interface ShopInfo {
   isOpenManual?: boolean;
   openHour?: string;
   closeHour?: string;
+  openDays?: string;
   closedMessage?: string;
   qrisName: string;
   hasStaticQris?: boolean;

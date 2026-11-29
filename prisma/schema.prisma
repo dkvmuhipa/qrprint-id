@@ -45,6 +45,7 @@ model Shop {
   isOpenManual        Boolean               @default(true)
   openHour            String                @default("")
   closeHour           String                @default("")
+  openDays            String                @default("")
   closedMessage       String                @default("")
   qrisName            String                @default("QRIS Toko")
   staticQrisString    String?

@@ -4,6 +4,90 @@ export interface ShopOpenStatus {
   scheduleLabel: string | null;
 }
 
+export const WEEKDAY_OPTIONS = [
+  { day: 1, short: "Sen", full: "Senin" },
+  { day: 2, short: "Sel", full: "Selasa" },
+  { day: 3, short: "Rab", full: "Rabu" },
+  { day: 4, short: "Kam", full: "Kamis" },
+  { day: 5, short: "Jum", full: "Jumat" },
+  { day: 6, short: "Sab", full: "Sabtu" },
+  { day: 7, short: "Min", full: "Minggu" },
+] as const;
+
+const DAY_SHORT_MAP: Record<number, string> = {
+  1: "Sen",
+  2: "Sel",
+  3: "Rab",
+  4: "Kam",
+  5: "Jum",
+  6: "Sab",
+  7: "Min",
+};
+
+const EN_WEEKDAY_TO_ISO: Record<string, number> = {
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+  Sun: 7,
+};
+
+export function parseOpenDays(raw?: string | number[] | null): number[] {
+  const tokens = Array.isArray(raw)
+    ? raw.map(String)
+    : String(raw || "")
+        .split(",")
+        .map((s) => s.trim());
+  const set = new Set<number>();
+  for (const tok of tokens) {
+    if (!tok) continue;
+    const n = Number.parseInt(tok, 10);
+    if (Number.isInteger(n) && n >= 1 && n <= 7) {
+      set.add(n);
+    }
+  }
+  return Array.from(set).sort((a, b) => a - b);
+}
+
+/** Empty string "" represents all 7 days (Setiap hari). */
+export function normalizeOpenDays(raw?: string | number[] | null): string {
+  const days = parseOpenDays(raw);
+  if (days.length === 0 || days.length === 7) return "";
+  return days.join(",");
+}
+
+export function formatOpenDaysLabel(
+  raw?: string | number[] | null
+): string | null {
+  const days = parseOpenDays(raw);
+  if (days.length === 0 || days.length === 7) return null;
+
+  const runs: Array<[number, number]> = [];
+  let start = days[0];
+  let end = days[0];
+  for (let i = 1; i < days.length; i++) {
+    if (days[i] === end + 1) {
+      end = days[i];
+    } else {
+      runs.push([start, end]);
+      start = days[i];
+      end = days[i];
+    }
+  }
+  runs.push([start, end]);
+
+  return runs
+    .map(([s, e]) => {
+      const len = e - s + 1;
+      if (len >= 3) return `${DAY_SHORT_MAP[s]}–${DAY_SHORT_MAP[e]}`;
+      if (len === 2) return `${DAY_SHORT_MAP[s]}, ${DAY_SHORT_MAP[e]}`;
+      return DAY_SHORT_MAP[s];
+    })
+    .join(", ");
+}
+
 function parseHHMM(raw?: string | null): number | null {
   const s = String(raw || "").trim();
   const m = s.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
@@ -29,18 +113,43 @@ function getCurrentWibMinutes(): number {
   }
 }
 
+function getCurrentWibDayOfWeek(): number {
+  try {
+    const shortName = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Jakarta",
+      weekday: "short",
+    }).format(new Date());
+    if (EN_WEEKDAY_TO_ISO[shortName]) {
+      return EN_WEEKDAY_TO_ISO[shortName];
+    }
+  } catch {
+    // fallback below
+  }
+  const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  const utcDay = nowWib.getUTCDay();
+  return utcDay === 0 ? 7 : utcDay;
+}
+
 export function evaluateShopOpenStatus(params: {
   isOpenManual?: boolean | null;
   openHour?: string | null;
   closeHour?: string | null;
+  openDays?: string | null;
   closedMessage?: string | null;
 }): ShopOpenStatus {
   const openStr = String(params.openHour || "").trim();
   const closeStr = String(params.closeHour || "").trim();
   const openMin = parseHHMM(openStr);
   const closeMin = parseHHMM(closeStr);
-  const scheduleLabel =
+  const daysLabel = formatOpenDaysLabel(params.openDays);
+  const hoursLabel =
     openMin !== null && closeMin !== null ? `${openStr} – ${closeStr} WIB` : null;
+  const scheduleLabel =
+    daysLabel && hoursLabel
+      ? `${daysLabel} · ${hoursLabel}`
+      : daysLabel
+      ? `Buka ${daysLabel}`
+      : hoursLabel;
   const customMsg = String(params.closedMessage || "").trim();
 
   if (params.isOpenManual === false) {
@@ -49,14 +158,38 @@ export function evaluateShopOpenStatus(params: {
       reason:
         customMsg ||
         (scheduleLabel
-          ? `Toko sedang tutup sementara (jam operasional ${scheduleLabel}).`
+          ? `Toko sedang tutup sementara (jadwal operasional ${scheduleLabel}).`
           : "Toko sedang tutup sementara. Silakan kembali beberapa saat lagi."),
       scheduleLabel,
     };
   }
 
+  const openDaysList = parseOpenDays(params.openDays);
+  const hasDayRestriction = openDaysList.length > 0 && openDaysList.length < 7;
+  const nowMin = getCurrentWibMinutes();
+  const isOvernight = openMin !== null && closeMin !== null && openMin > closeMin;
+
+  if (hasDayRestriction) {
+    const todayDow = getCurrentWibDayOfWeek();
+    const effectiveDow =
+      isOvernight && closeMin !== null && nowMin < closeMin
+        ? todayDow === 1
+          ? 7
+          : todayDow - 1
+        : todayDow;
+
+    if (!openDaysList.includes(effectiveDow)) {
+      return {
+        isOpen: false,
+        reason:
+          customMsg ||
+          `Toko tutup hari ini. Jadwal operasional: ${scheduleLabel}.`,
+        scheduleLabel,
+      };
+    }
+  }
+
   if (openMin !== null && closeMin !== null && openMin !== closeMin) {
-    const nowMin = getCurrentWibMinutes();
     const isWithin =
       openMin < closeMin
         ? nowMin >= openMin && nowMin < closeMin

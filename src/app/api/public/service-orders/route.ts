@@ -111,6 +111,7 @@ export async function POST(req: Request) {
       isOpenManual: shop.isOpenManual,
       openHour: shop.openHour,
       closeHour: shop.closeHour,
+      openDays: shop.openDays,
       closedMessage: shop.closedMessage,
     });
     if (!openStatus.isOpen) {

@@ -37,6 +37,7 @@ model Shop {
   bwPrinter         String                @default("Default Printer")
   colorPrinter      String                @default("Default Printer")
   photoPrinter      String                @default("Default Printer")
+  openDays          String                @default("")
   qrisName          String                @default("QRIS Toko")
   staticQrisString  String?
   staticQrisHash    String?

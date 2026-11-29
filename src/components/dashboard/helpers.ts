@@ -1,4 +1,5 @@
 import { formatRupiah } from "@/lib/utils";
+import { formatOpenDaysLabel } from "@/lib/shop-hours";
 import type { PrintJobItem, ShopInfo } from "./types";
 
 export function playCashierBell() {
@@ -754,10 +755,14 @@ export async function downloadShopStoryCardPng(params: {
   const locationText = (
     locationParts.join(" · ") || "Upload PDF/Word/Foto · Langsung Jadi"
   ).slice(0, 56);
-  const hoursText =
-    s.openHour && s.closeHour
-      ? `Buka ${s.openHour} – ${s.closeHour}`
-      : "";
+  const daysLabel = formatOpenDaysLabel(s.openDays);
+  const hoursPart =
+    s.openHour && s.closeHour ? `${s.openHour} – ${s.closeHour}` : "";
+  const schedPart =
+    daysLabel && hoursPart
+      ? `${daysLabel} · ${hoursPart}`
+      : daysLabel || hoursPart;
+  const hoursText = schedPart ? `Buka ${schedPart}` : "";
   const subInfoText = hoursText
     ? `${locationText}  ·  ${hoursText}`
     : locationText;

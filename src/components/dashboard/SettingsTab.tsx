@@ -2,6 +2,12 @@
 
 import { useState, type CSSProperties, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { Bluetooth, Download, Eye, EyeOff, ImagePlus, Link2, LocateFixed, Lock, MapPin, Printer, Trash2 } from "lucide-react";
+import {
+  formatOpenDaysLabel,
+  normalizeOpenDays,
+  parseOpenDays,
+  WEEKDAY_OPTIONS,
+} from "@/lib/shop-hours";
 import type { EntitlementInfo, PrintJobItem, ShopInfo } from "./types";
 import { PartnerLocationPicker } from "./PartnerLocationPicker";
 import { CustomServicesSection } from "./CustomServicesSection";
@@ -41,6 +47,7 @@ export interface SettingsFormState {
   isOpenManual: boolean;
   openHour: string;
   closeHour: string;
+  openDays: string;
   closedMessage: string;
   staticQrisString: string;
   midtransServerKey: string;
@@ -872,8 +879,9 @@ export function SettingsTab({
                   Jam Operasional Otomatis &amp; Status Buka/Tutup Toko
                 </p>
                 <p className="mt-0.5 text-[11px] text-[#737373]">
-                  Cegah pesanan QRIS masuk saat toko tutup atau istirahat.
-                  Kosongkan jam buka/tutup jika ingin menerima order 24 jam.
+                  Cegah pesanan QRIS masuk saat toko tutup atau hari libur.
+                  Atur hari operasional dan jam buka/tutup (kosongkan jam jika
+                  menerima order 24 jam).
                 </p>
               </div>
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#171717]/12 bg-white px-3 py-1.5 text-xs font-medium text-[#171717]">
@@ -895,6 +903,93 @@ export function SettingsTab({
                 </span>
               </label>
             </div>
+            {(() => {
+              const selectedDays = parseOpenDays(settingsForm.openDays);
+              const activeDaySet = new Set(
+                selectedDays.length === 0 ? [1, 2, 3, 4, 5, 6, 7] : selectedDays
+              );
+              const summaryLabel =
+                formatOpenDaysLabel(settingsForm.openDays) || "Setiap hari";
+
+              const toggleDay = (day: number) => {
+                const next = new Set(activeDaySet);
+                if (next.has(day)) {
+                  if (next.size <= 1) return;
+                  next.delete(day);
+                } else {
+                  next.add(day);
+                }
+                setSettingsForm({
+                  ...settingsForm,
+                  openDays: normalizeOpenDays(Array.from(next)),
+                });
+              };
+
+              return (
+                <div className="mb-3 rounded-lg border border-[#171717]/10 bg-white p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="text-[11px] font-medium text-[#171717]">
+                        Hari Operasional
+                      </span>
+                      <span className="ml-2 inline-flex rounded bg-[#171717]/6 px-1.5 py-0.5 font-mono-num text-[10px] font-medium text-[#525252]">
+                        {summaryLabel}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {[
+                        { label: "Setiap Hari", val: "" },
+                        { label: "Sen–Sab", val: "1,2,3,4,5,6" },
+                        { label: "Sen–Jum", val: "1,2,3,4,5" },
+                      ].map((preset) => {
+                        const isActive =
+                          normalizeOpenDays(settingsForm.openDays) === preset.val;
+                        return (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() =>
+                              setSettingsForm({
+                                ...settingsForm,
+                                openDays: preset.val,
+                              })
+                            }
+                            className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                              isActive
+                                ? "border-[#171717] bg-[#171717] text-white"
+                                : "border-[#171717]/12 bg-[#fafafa] text-[#525252] hover:bg-[#f4f4f5]"
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="mt-2.5 grid grid-cols-7 gap-1.5">
+                    {WEEKDAY_OPTIONS.map((opt) => {
+                      const active = activeDaySet.has(opt.day);
+                      return (
+                        <button
+                          key={opt.day}
+                          type="button"
+                          title={opt.full}
+                          aria-pressed={active}
+                          onClick={() => toggleDay(opt.day)}
+                          className={`flex h-8 cursor-pointer items-center justify-center rounded-lg border text-[11px] font-medium transition-colors ${
+                            active
+                              ? "border-[#171717] bg-[#171717] text-white"
+                              : "border-[#171717]/12 bg-[#fafafa] text-[#737373] hover:border-[#171717]/25 hover:text-[#171717]"
+                          }`}
+                        >
+                          {opt.short}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-[#525252]">
