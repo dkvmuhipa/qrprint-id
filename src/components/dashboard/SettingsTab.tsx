@@ -999,7 +999,7 @@ export function SettingsTab({
               const tzShort = getShopTimeZoneShortLabel(selectedTz);
               const selectedTzObj =
                 SHOP_TIMEZONE_OPTIONS.find((opt) => opt.id === selectedTz) ||
-                SHOP_TIMEZONE_OPTIONS[0];
+                SHOP_TIMEZONE_OPTIONS[1];
               return (
                 <>
                   <div className="mb-3 rounded-lg border border-[#171717]/10 bg-white p-3">

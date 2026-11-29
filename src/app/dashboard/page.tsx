@@ -204,7 +204,7 @@ function DashboardContent() {
     openHour: "",
     closeHour: "",
     openDays: "",
-    timeZone: "Asia/Jakarta",
+    timeZone: "Asia/Makassar",
     closedMessage: "",
     staticQrisString: "",
     midtransServerKey: "",
@@ -662,7 +662,7 @@ function DashboardContent() {
             openHour: json.shop.openHour || "",
             closeHour: json.shop.closeHour || "",
             openDays: json.shop.openDays || "",
-            timeZone: json.shop.timeZone || "Asia/Jakarta",
+            timeZone: json.shop.timeZone || "Asia/Makassar",
             closedMessage: json.shop.closedMessage || "",
             staticQrisString: "",
             midtransServerKey: "",
@@ -848,7 +848,7 @@ function DashboardContent() {
       openHour: s.openHour || "",
       closeHour: s.closeHour || "",
       openDays: s.openDays || "",
-      timeZone: s.timeZone || "Asia/Jakarta",
+      timeZone: s.timeZone || "Asia/Makassar",
       closedMessage: s.closedMessage || "",
       staticQrisString: "",
       midtransServerKey: "",
@@ -903,8 +903,8 @@ function DashboardContent() {
         (settingsForm.closeHour || "").trim() !==
           (data.shop.closeHour || "").trim() ||
         (settingsForm.openDays || "") !== (data.shop.openDays || "") ||
-        (settingsForm.timeZone || "Asia/Jakarta") !==
-          (data.shop.timeZone || "Asia/Jakarta") ||
+        (settingsForm.timeZone || "Asia/Makassar") !==
+          (data.shop.timeZone || "Asia/Makassar") ||
         (settingsForm.closedMessage || "").trim() !==
           (data.shop.closedMessage || "").trim() ||
         Boolean(settingsForm.midtransIsProd) !==
@@ -1048,7 +1048,7 @@ function DashboardContent() {
             openHour: s.openHour || "",
             closeHour: s.closeHour || "",
             openDays: s.openDays || "",
-            timeZone: s.timeZone || "Asia/Jakarta",
+            timeZone: s.timeZone || "Asia/Makassar",
             closedMessage: s.closedMessage || "",
             staticQrisString: "",
             midtransServerKey: "",

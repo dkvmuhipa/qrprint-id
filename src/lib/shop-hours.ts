@@ -30,7 +30,7 @@ export type ShopTimeZoneId = (typeof SHOP_TIMEZONE_OPTIONS)[number]["id"];
 export function normalizeShopTimeZone(raw?: string | null): ShopTimeZoneId {
   const clean = String(raw || "").trim();
   const found = SHOP_TIMEZONE_OPTIONS.find((opt) => opt.id === clean);
-  return found ? found.id : "Asia/Jakarta";
+  return found ? found.id : "Asia/Makassar";
 }
 
 export function getShopTimeZoneShortLabel(
@@ -38,7 +38,7 @@ export function getShopTimeZoneShortLabel(
 ): "WIB" | "WITA" | "WIT" {
   const id = normalizeShopTimeZone(raw);
   const found = SHOP_TIMEZONE_OPTIONS.find((opt) => opt.id === id);
-  return found ? found.label : "WIB";
+  return found ? found.label : "WITA";
 }
 
 export const WEEKDAY_OPTIONS = [
@@ -134,7 +134,7 @@ function parseHHMM(raw?: string | null): number | null {
 
 function getOffsetHoursForTz(tz: ShopTimeZoneId): number {
   const found = SHOP_TIMEZONE_OPTIONS.find((opt) => opt.id === tz);
-  return found ? found.offsetHours : 7;
+  return found ? found.offsetHours : 8;
 }
 
 function getCurrentMinutesInTz(tz: ShopTimeZoneId): number {

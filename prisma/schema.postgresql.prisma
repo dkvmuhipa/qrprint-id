@@ -38,7 +38,7 @@ model Shop {
   colorPrinter      String                @default("Default Printer")
   photoPrinter      String                @default("Default Printer")
   openDays          String                @default("")
-  timeZone          String                @default("Asia/Jakarta")
+  timeZone          String                @default("Asia/Makassar")
   qrisName          String                @default("QRIS Toko")
   staticQrisString  String?
   staticQrisHash    String?
