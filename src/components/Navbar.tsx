@@ -66,13 +66,7 @@ export function Navbar({ onOpenDemo }: { onOpenDemo?: () => void }) {
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-4 text-[13px] text-[#5e554a] lg:flex xl:gap-6">
-          <Link
-            href="/#fitur"
-            className="whitespace-nowrap transition-colors duration-150 hover:text-[#1f1b16]"
-          >
-            Perbandingan
-          </Link>
+        <nav className="hidden items-center gap-5 text-[13px] text-[#5e554a] lg:flex xl:gap-6">
           <Link
             href="/#setup"
             className="whitespace-nowrap transition-colors duration-150 hover:text-[#1f1b16]"
@@ -86,16 +80,10 @@ export function Navbar({ onOpenDemo }: { onOpenDemo?: () => void }) {
             Harga
           </Link>
           <Link
-            href="/#mitra"
-            className="whitespace-nowrap transition-colors duration-150 hover:text-[#1f1b16]"
+            href="/mitra"
+            className="whitespace-nowrap font-medium text-[#1f1b16] transition-colors duration-150 hover:text-[#d9381e]"
           >
-            Mitra
-          </Link>
-          <Link
-            href="/panduan"
-            className="whitespace-nowrap transition-colors duration-150 hover:text-[#1f1b16]"
-          >
-            Panduan
+            Direktori Mitra
           </Link>
           <Link
             href="/sekolah"
@@ -104,10 +92,10 @@ export function Navbar({ onOpenDemo }: { onOpenDemo?: () => void }) {
             Sekolah &amp; Lab
           </Link>
           <Link
-            href="/tools"
+            href="/panduan"
             className="whitespace-nowrap transition-colors duration-150 hover:text-[#1f1b16]"
           >
-            Alat PDF
+            Panduan
           </Link>
         </nav>
 
@@ -144,61 +132,40 @@ export function Navbar({ onOpenDemo }: { onOpenDemo?: () => void }) {
       {open && (
         <div className="border-t border-[#1f1b16]/8 bg-[#f7f4ee] px-4 py-4 sm:px-6 lg:hidden">
           <div className="flex flex-col gap-1 text-sm text-[#1f1b16]">
-            <a
-              href="#fitur"
-              onClick={() => setOpen(false)}
-              className="flex min-h-[44px] items-center rounded-md px-2 text-[#5e554a] hover:bg-[#efe9df]/60 hover:text-[#1f1b16]"
-            >
-              Perbandingan
-            </a>
-            <a
-              href="#setup"
+            <Link
+              href="/#setup"
               onClick={() => setOpen(false)}
               className="flex min-h-[44px] items-center rounded-md px-2 text-[#5e554a] hover:bg-[#efe9df]/60 hover:text-[#1f1b16]"
             >
               Cara kerja
-            </a>
-            <a
-              href="#harga"
+            </Link>
+            <Link
+              href="/#harga"
               onClick={() => setOpen(false)}
               className="flex min-h-[44px] items-center rounded-md px-2 text-[#5e554a] hover:bg-[#efe9df]/60 hover:text-[#1f1b16]"
             >
               Harga
-            </a>
-            <a
-              href="#privasi"
-              onClick={() => setOpen(false)}
-              className="flex min-h-[44px] items-center rounded-md px-2 text-[#5e554a] hover:bg-[#efe9df]/60 hover:text-[#1f1b16]"
-            >
-              Privasi dokumen
-            </a>
-            <a
-              href="#mitra"
-              onClick={() => setOpen(false)}
-              className="flex min-h-[44px] items-center rounded-md px-2 text-[#5e554a] hover:bg-[#efe9df]/60 hover:text-[#1f1b16]"
-            >
-              Mitra toko resmi
-            </a>
+            </Link>
             <Link
-              href="/panduan"
+              href="/mitra"
               onClick={() => setOpen(false)}
-              className="flex min-h-[44px] items-center rounded-md px-2 text-[#5e554a] hover:bg-[#efe9df]/60 hover:text-[#1f1b16]"
+              className="flex min-h-[44px] items-center rounded-md px-2 font-medium text-[#d9381e] hover:bg-[#efe9df]/60"
             >
-              Panduan pemasangan
+              Direktori Mitra
             </Link>
             <Link
               href="/sekolah"
               onClick={() => setOpen(false)}
               className="flex min-h-[44px] items-center rounded-md px-2 text-[#5e554a] hover:bg-[#efe9df]/60 hover:text-[#1f1b16]"
             >
-              Untuk Sekolah &amp; Lab
+              Sekolah &amp; Lab
             </Link>
             <Link
-              href="/tools"
+              href="/panduan"
               onClick={() => setOpen(false)}
               className="flex min-h-[44px] items-center rounded-md px-2 text-[#5e554a] hover:bg-[#efe9df]/60 hover:text-[#1f1b16]"
             >
-              Alat PDF gratis
+              Panduan
             </Link>
             <div className="my-2 border-t border-[#1f1b16]/8" />
             <Link

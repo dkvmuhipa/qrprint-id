@@ -41,6 +41,7 @@ import {
   MapPin,
   MessageCircle,
   KeyRound,
+  ChevronDown,
 } from "lucide-react";
 import {
   calculatePrintPrice,
@@ -179,6 +180,7 @@ function CustomerScanPortalContent({
   >("QRIS");
   const [quotaPinCode, setQuotaPinCode] = useState("");
   const [holdUntilArrival, setHoldUntilArrival] = useState(false);
+  const [showAdvancedPrintOpts, setShowAdvancedPrintOpts] = useState(false);
   const [releasingHold, setReleasingHold] = useState(false);
   const [previewModal, setPreviewModal] = useState<{
     name: string;
@@ -2121,6 +2123,98 @@ function CustomerScanPortalContent({
                 </div>
               )}
 
+              {/* Copies — Always visible for quick 3-step checkout */}
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-[#1f1b16]/10 bg-white px-3.5 py-2.5">
+                <div>
+                  <label className="block text-xs font-medium text-[#1f1b16]">
+                    Jumlah rangkap
+                  </label>
+                  <p className="text-[11px] text-[#7b7266]">
+                    {detectedPages > 0
+                      ? `${priceCalc.effectivePages} hal × ${copies} rangkap`
+                      : "Atur jumlah salinan cetak"}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCopies((c) => Math.max(1, c - 1))}
+                    aria-label="Kurangi rangkap"
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#1f1b16]/12 bg-[#f7f4ee] text-[#1f1b16] hover:bg-[#efe9df]"
+                  >
+                    <Minus className="h-4 w-4" strokeWidth={1.5} />
+                  </button>
+                  <span className="font-mono-num min-w-[36px] text-center text-sm font-semibold text-[#1f1b16]">
+                    {copies}×
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCopies((c) => Math.min(50, c + 1))}
+                    aria-label="Tambah rangkap"
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#1f1b16]/12 bg-[#f7f4ee] text-[#1f1b16] hover:bg-[#efe9df]"
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={1.5} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Collapsible Advanced Print Options */}
+              {(() => {
+                const activeTags: string[] = [];
+                if (paperSize === "F4") activeTags.push("F4/Folio");
+                else if (paperSize === "PHOTO_4X6") activeTags.push("Foto 4×6");
+                if (
+                  pageRange.trim() &&
+                  pageRange.trim().toUpperCase() !== "ALL"
+                ) {
+                  activeTags.push(`Hal. ${pageRange.trim()}`);
+                }
+                if (duplex && paperSize !== "PHOTO_4X6") {
+                  activeTags.push("Bolak-balik");
+                }
+                if (bindingType !== "NONE" && paperSize !== "PHOTO_4X6") {
+                  activeTags.push(getBindingLabel(bindingType));
+                }
+                if (customerNotes.trim()) activeTags.push("Catatan");
+                if (shop.allowHoldPrint && holdUntilArrival) {
+                  activeTags.push("Cetak Rahasia");
+                }
+
+                return (
+                  <div className="overflow-hidden rounded-xl border border-[#1f1b16]/10 bg-[#f7f4ee]/60">
+                    <button
+                      type="button"
+                      onClick={() => setShowAdvancedPrintOpts((v) => !v)}
+                      aria-expanded={showAdvancedPrintOpts}
+                      className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-[#efe9df]/60"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-[#1f1b16]">
+                          Opsi Cetak Lanjutan
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] text-[#7b7266]">
+                          {activeTags.length > 0
+                            ? `Aktif: ${activeTags.join(" · ")}`
+                            : "Kertas F4/Foto, rentang halaman, bolak-balik, jilid & catatan"}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {activeTags.length > 0 && (
+                          <span className="font-mono-num rounded-full bg-[#1f1b16] px-2 py-0.5 text-[10px] font-semibold text-[#fdfbf7]">
+                            {activeTags.length}
+                          </span>
+                        )}
+                        <ChevronDown
+                          className={`h-4 w-4 text-[#5e554a] transition-transform duration-150 ${
+                            showAdvancedPrintOpts ? "rotate-180" : ""
+                          }`}
+                          strokeWidth={1.75}
+                        />
+                      </div>
+                    </button>
+
+                    {showAdvancedPrintOpts && (
+                      <div className="space-y-4 border-t border-[#1f1b16]/10 bg-[#fdfbf7] px-3.5 pt-3.5 pb-4">
               {/* Paper Size */}
               <div>
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
@@ -2217,44 +2311,17 @@ function CustomerScanPortalContent({
                   )}
               </div>
 
-              {/* Copies & Page Range */}
-              <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-                <div>
-                  <label className="mb-1.5 block text-xs text-[#5e554a]">
-                    Jumlah rangkap
-                  </label>
-                  <div className="flex h-11 items-center justify-between rounded-lg border border-[#1f1b16]/12 bg-white px-2">
-                    <button
-                      type="button"
-                      onClick={() => setCopies((c) => Math.max(1, c - 1))}
-                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md bg-[#f7f4ee] text-[#1f1b16] hover:bg-[#efe9df]"
-                    >
-                      <Minus className="h-4 w-4" strokeWidth={1.5} />
-                    </button>
-                    <span className="font-mono-num text-sm font-medium">
-                      {copies}×
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setCopies((c) => Math.min(50, c + 1))}
-                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md bg-[#f7f4ee] text-[#1f1b16] hover:bg-[#efe9df]"
-                    >
-                      <Plus className="h-4 w-4" strokeWidth={1.5} />
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs text-[#5e554a]">
-                    Rentang halaman (Semua / mis. 1-5, 8)
-                  </label>
-                  <input
-                    value={pageRange}
-                    onChange={(e) => setPageRange(e.target.value)}
-                    placeholder="ALL (Semua halaman)"
-                    className="font-mono-num h-11 w-full rounded-lg border border-[#1f1b16]/12 bg-white px-3.5 text-sm font-medium outline-none focus:border-[#1f1b16]"
-                  />
-                </div>
+              {/* Page Range */}
+              <div>
+                <label className="mb-1.5 block text-xs text-[#5e554a]">
+                  Rentang halaman (Semua / mis. 1-5, 8)
+                </label>
+                <input
+                  value={pageRange}
+                  onChange={(e) => setPageRange(e.target.value)}
+                  placeholder="ALL (Semua halaman)"
+                  className="font-mono-num h-10 w-full rounded-lg border border-[#1f1b16]/12 bg-white px-3.5 text-sm font-medium outline-none focus:border-[#1f1b16]"
+                />
               </div>
 
               {/* Quick Page Range Pills when document has multiple pages */}
@@ -2415,6 +2482,11 @@ function CustomerScanPortalContent({
                   </div>
                 </label>
               )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Payment Method */}

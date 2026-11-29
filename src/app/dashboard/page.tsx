@@ -37,6 +37,7 @@ import {
   Megaphone,
   Maximize2,
   Minimize2,
+  MoreVertical,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
 import { formatInvoicePlanLabel } from "@/lib/plans";
@@ -1077,6 +1078,7 @@ function DashboardContent() {
   }
 
   const [togglingOpen, setTogglingOpen] = useState(false);
+  const [mobileHeaderMenuOpen, setMobileHeaderMenuOpen] = useState(false);
   const [openToggleFeedback, setOpenToggleFeedback] = useState<{
     type: "ok" | "err";
     text: string;
@@ -1441,7 +1443,7 @@ function DashboardContent() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="relative flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               disabled={togglingOpen}
@@ -1451,7 +1453,7 @@ function DashboardContent() {
                   ? "Toko buka — ketuk untuk tutup sementara"
                   : "Toko tutup — ketuk untuk buka kembali"
               }
-              className={`inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2 text-[11px] font-medium disabled:opacity-60 ${
+              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium disabled:opacity-60 ${
                 shop.isOpenManual !== false
                   ? "border-[#16a34a]/30 bg-[#16a34a]/10 text-[#15803d]"
                   : "border-[#dc2626]/30 bg-[#dc2626]/10 text-[#dc2626]"
@@ -1470,44 +1472,79 @@ function DashboardContent() {
                   : "Tutup"}
               </span>
             </button>
-            <PwaInstallButton />
+
             <button
               type="button"
-              onClick={() =>
-                copyToClipboard(
-                  `${origin}/s/${shop.shopCode}`,
-                  "mobile_portal"
-                )
-              }
-              title="Salin link portal toko"
-              aria-label="Salin link portal toko"
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#1f1b16]/12 bg-[#f7f4ee] text-[#1f1b16]"
+              aria-label="Menu lainnya"
+              aria-expanded={mobileHeaderMenuOpen}
+              onClick={() => setMobileHeaderMenuOpen((v) => !v)}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#1f1b16]/12 bg-[#f7f4ee] text-[#1f1b16] hover:bg-[#efe9df]"
             >
-              {copiedText === "mobile_portal" ? (
-                <Check className="h-3.5 w-3.5 text-[#16a34a]" strokeWidth={1.8} />
-              ) : (
-                <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
-              )}
+              <MoreVertical className="h-4 w-4" strokeWidth={1.6} />
             </button>
-            <Link
-              href={`/s/${shop.shopCode}`}
-              target="_blank"
-              aria-label="Buka portal pelanggan"
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#1f1b16]/12 bg-[#f7f4ee] px-2 text-xs font-medium text-[#1f1b16]"
-            >
-              <span className="hidden min-[380px]:inline">Portal</span>
-              <ExternalLink
-                className="h-3.5 w-3.5 text-[#6b6257]"
-                strokeWidth={1.5}
-              />
-            </Link>
-            <button
-              onClick={handleLogout}
-              aria-label="Keluar"
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#1f1b16]/12 text-[#5e554a]"
-            >
-              <LogOut className="h-4 w-4" strokeWidth={1.5} />
-            </button>
+
+            {mobileHeaderMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setMobileHeaderMenuOpen(false)}
+                />
+                <div className="absolute top-10 right-0 z-50 w-56 rounded-xl border border-[#1f1b16]/12 bg-[#fdfbf7] p-1.5 shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      copyToClipboard(
+                        `${origin}/s/${shop.shopCode}`,
+                        "mobile_portal"
+                      );
+                      setMobileHeaderMenuOpen(false);
+                    }}
+                    className="flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-medium text-[#1f1b16] hover:bg-[#efe9df]/70"
+                  >
+                    {copiedText === "mobile_portal" ? (
+                      <Check
+                        className="h-3.5 w-3.5 text-[#16a34a]"
+                        strokeWidth={1.8}
+                      />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5 text-[#6b6257]" strokeWidth={1.5} />
+                    )}
+                    <span>
+                      {copiedText === "mobile_portal"
+                        ? "Link Portal Tersalin"
+                        : "Salin Link Portal"}
+                    </span>
+                  </button>
+                  <Link
+                    href={`/s/${shop.shopCode}`}
+                    target="_blank"
+                    onClick={() => setMobileHeaderMenuOpen(false)}
+                    className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-[#1f1b16] hover:bg-[#efe9df]/70"
+                  >
+                    <ExternalLink
+                      className="h-3.5 w-3.5 text-[#6b6257]"
+                      strokeWidth={1.5}
+                    />
+                    <span>Buka Portal Pelanggan</span>
+                  </Link>
+                  <div className="px-2 py-1">
+                    <PwaInstallButton />
+                  </div>
+                  <div className="my-1 border-t border-[#1f1b16]/10" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileHeaderMenuOpen(false);
+                      handleLogout();
+                    }}
+                    className="flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-medium text-[#dc2626] hover:bg-[#fef2f2]"
+                  >
+                    <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>Keluar Akun</span>
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </header>
