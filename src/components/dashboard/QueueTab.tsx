@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  AlertTriangle,
   Banknote,
   BookOpen,
   CheckCircle2,
+  Copy,
   Download,
   FileSpreadsheet,
   FileText,
+  Gift,
   Lock,
   MessageCircle,
   Printer,
@@ -52,6 +55,21 @@ export function QueueTab({
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   });
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [copiedRef, setCopiedRef] = useState(false);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const stuckPaidJobs = jobs.filter(
+    (j) =>
+      j.jobType !== "CUSTOM_SERVICE" &&
+      j.paymentStatus === "PAID" &&
+      j.printStatus === "QUEUED" &&
+      nowMs - new Date(j.createdAt).getTime() >= 3 * 60 * 1000
+  );
 
   const hasPaymentReady = shop.hasStaticQris || shop.hasMidtransKey;
   const hasAgentEverConnected = Boolean(shop.agentLastSeen);
@@ -102,6 +120,54 @@ export function QueueTab({
 
   return (
     <div className="space-y-4">
+      {/* Stuck-Queue Guardrail (>3 minutes paid QUEUED) */}
+      {stuckPaidJobs.length > 0 && (
+        <div className="no-print rounded-xl border border-[#dc2626]/30 bg-[#fef2f2] p-4">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#dc2626] text-white">
+                <AlertTriangle className="h-4 w-4" strokeWidth={1.8} />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-[#991b1b]">
+                  Peringatan Antrean Macet: {stuckPaidJobs.length} pesanan lunas
+                  menunggu &gt; 3 menit belum dicetak
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#7f1d1d]">
+                  {stuckPaidJobs
+                    .slice(0, 3)
+                    .map((j) => `${j.jobCode} (${j.customerName})`)
+                    .join(", ")}
+                  {stuckPaidJobs.length > 3
+                    ? `, dan +${stuckPaidJobs.length - 3} lainnya`
+                    : ""}
+                  .{" "}
+                  {!shop.isAgentOnline
+                    ? "Print Agent terlihat offline — buka kembali aplikasi Ngeprint Print Agent di PC toko."
+                    : "Periksa koneksi printer, antrean Windows, atau pastikan kertas tidak habis."}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigateTab("agent")}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#dc2626] px-3 text-[11px] font-medium text-white hover:bg-[#b91c1c]"
+              >
+                Buka Tab Print Agent
+              </button>
+              <button
+                type="button"
+                onClick={() => setJobFilter("ACTIVE")}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#dc2626]/30 bg-white px-3 text-[11px] font-medium text-[#991b1b] hover:bg-[#fee2e2]"
+              >
+                Lihat Antrean Aktif
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Onboarding Checklist (auto-hides when setup is complete) */}
       {showOnboarding && (
         <div className="no-print rounded-xl border border-[#171717]/10 bg-white p-5">
@@ -693,6 +759,73 @@ export function QueueTab({
           </div>
         )}
       </div>
+
+      {/* Quick-Share Referral Mitra (+10 Hari Gratis) */}
+      {(() => {
+        const refOrigin =
+          typeof window !== "undefined"
+            ? window.location.origin
+            : "https://ngeprint.gellona.web.id";
+        const referralUrl = `${refOrigin}/register?ref=${encodeURIComponent(
+          shop.shopCode
+        )}`;
+        const waShareText = `Halo Kak, toko kami sekarang pakai Ngeprint supaya pelanggan bisa scan QR & bayar QRIS langsung keluar di printer tanpa kirim file WA/flashdisk. Daftar pakai link ini ya buat coba gratis 24 jam:\n${referralUrl}`;
+
+        return (
+          <div className="no-print flex flex-col justify-between gap-3 rounded-xl border border-[#16a34a]/25 bg-[#f0fdf4] p-4 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#16a34a] text-white">
+                <Gift className="h-4 w-4" strokeWidth={1.7} />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs font-semibold text-[#14532d]">
+                    Program Referral Mitra (+10 Hari Gratis)
+                  </p>
+                  <span className="font-mono-num rounded-full border border-[#16a34a]/25 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#15803d]">
+                    {shop.referralCount || 0} toko diajak
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-[#166534]">
+                  Ajak fotokopi lain pakai link Anda — tiap toko yang upgrade ke
+                  paket berbayar memberi toko Anda bonus{" "}
+                  <strong>+10 hari aktif otomatis</strong>.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(referralUrl).catch(() => {});
+                  setCopiedRef(true);
+                  setTimeout(() => setCopiedRef(false), 2000);
+                }}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#16a34a]/30 bg-white px-3 text-[11px] font-medium text-[#15803d] hover:bg-[#dcfce7]"
+              >
+                <Copy className="h-3.5 w-3.5" strokeWidth={1.6} />
+                <span>{copiedRef ? "Tersalin!" : "Salin Link"}</span>
+              </button>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(waShareText)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#16a34a] px-3 text-[11px] font-medium text-white hover:bg-[#15803d]"
+              >
+                <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.6} />
+                <span>Bagikan WA</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => onNavigateTab("billing")}
+                className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-[#171717]/15 bg-white px-3 text-[11px] font-medium text-[#171717] hover:bg-[#f4f4f5]"
+              >
+                Detail
+              </button>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

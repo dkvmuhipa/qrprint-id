@@ -1104,6 +1104,33 @@ function CustomerScanPortalContent({
           </div>
         )}
 
+        {/* Sales Closing Banner for Public Demo Showcase */}
+        {shop.plan === "DEMO" && !shop.isTestShop && (
+          <div className="mt-3 flex flex-col justify-between gap-3 rounded-xl border border-[#d9381e]/25 bg-[#fdfbf7] px-4 py-3 text-xs text-[#1f1b16] sm:flex-row sm:items-center">
+            <div className="flex items-start gap-2.5">
+              <Sparkles
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#d9381e]"
+                strokeWidth={1.7}
+              />
+              <div>
+                <p className="font-semibold text-[#1f1b16]">
+                  Mode Demo Simulasi Ngeprint
+                </p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-[#5e554a]">
+                  Ingin fotokopi atau lab sekolah Anda punya portal cetak mandiri
+                  seperti ini?
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/register"
+              className="btn-action inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-[#d9381e] px-3 text-[11px] font-medium text-white hover:bg-[#be2e17]"
+            >
+              Daftar Gratis 24 Jam →
+            </Link>
+          </div>
+        )}
+
         {/* Privacy Assurance */}
         <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-[#1f1b16]/10 bg-[#efe9df] px-4 py-2.5 text-xs text-[#1f1b16]">
           <ShieldCheck className="h-4 w-4 shrink-0 text-[#16a34a]" strokeWidth={1.5} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PDFDocument } from "pdf-lib";
 import {
@@ -28,6 +28,14 @@ interface QueuedPdf {
   pages: number;
 }
 
+interface QuickPartner {
+  shopCode: string;
+  name: string;
+  city: string;
+  isShopOpen: boolean;
+  isAgentOnline: boolean;
+}
+
 function triggerPdfDownload(bytes: Uint8Array, filename: string) {
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
@@ -43,10 +51,25 @@ function triggerPdfDownload(bytes: Uint8Array, filename: string) {
 export function PdfToolsClient() {
   const [tab, setTab] = useState<ToolTab>("merge");
   const [busy, setBusy] = useState(false);
+  const [quickPartners, setQuickPartners] = useState<QuickPartner[]>([]);
   const [statusMsg, setStatusMsg] = useState<{
     type: "ok" | "err";
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/public/partners?limit=4")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active || !json?.partners || !Array.isArray(json.partners)) return;
+        setQuickPartners(json.partners.slice(0, 4));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // 1. Merge PDF state
   const [mergeFiles, setMergeFiles] = useState<QueuedPdf[]>([]);
@@ -350,13 +373,22 @@ export function PdfToolsClient() {
 
       {statusMsg && (
         <div
-          className={`mt-4 rounded-xl border px-4 py-3 text-xs font-medium ${
+          className={`mt-4 flex flex-col justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-medium sm:flex-row sm:items-center ${
             statusMsg.type === "ok"
               ? "border-[#16a34a]/30 bg-[#f0fdf4] text-[#15803d]"
               : "border-[#dc2626]/25 bg-[#fef2f2] text-[#dc2626]"
           }`}
         >
-          {statusMsg.text}
+          <span>{statusMsg.text}</span>
+          {statusMsg.type === "ok" && (
+            <Link
+              href="/mitra"
+              className="btn-action inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#15803d] px-3 text-[11px] font-medium text-white hover:bg-[#166534]"
+            >
+              <span>Langsung Cetak di Mitra</span>
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </Link>
+          )}
         </div>
       )}
 
@@ -583,6 +615,31 @@ export function PdfToolsClient() {
           <p className="mt-0.5 text-xs text-white/70">
             Unggah langsung dari HP, bayar QRIS, dan ambil kertas di printer toko.
           </p>
+          {quickPartners.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              {quickPartners.map((p) => (
+                <Link
+                  key={p.shopCode}
+                  href={`/s/${p.shopCode}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-white/20"
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      !p.isShopOpen
+                        ? "bg-white/40"
+                        : p.isAgentOnline
+                        ? "bg-[#4ade80]"
+                        : "bg-[#fbbf24]"
+                    }`}
+                  />
+                  <span>{p.name}</span>
+                  {p.city && (
+                    <span className="text-white/60">· {p.city}</span>
+                  )}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
         <Link
           href="/mitra"

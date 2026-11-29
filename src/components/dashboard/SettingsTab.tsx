@@ -133,6 +133,45 @@ export function SettingsTab({
     text: string;
   } | null>(null);
   const [showMidtransKey, setShowMidtransKey] = useState(false);
+  const [testingMidtrans, setTestingMidtrans] = useState(false);
+  const [midtransTestResult, setMidtransTestResult] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
+
+  async function handleTestMidtransConnection() {
+    setTestingMidtrans(true);
+    setMidtransTestResult(null);
+    try {
+      const res = await fetch("/api/shop/test-midtrans", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          midtransServerKey: settingsForm.midtransServerKey.trim() || undefined,
+          midtransIsProd: settingsForm.midtransIsProd,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (json?.ok) {
+        setMidtransTestResult({
+          ok: true,
+          text: json.message || "Koneksi Midtrans valid dan terautentikasi.",
+        });
+      } else {
+        setMidtransTestResult({
+          ok: false,
+          text: json?.error || "Gagal terhubung ke server Midtrans.",
+        });
+      }
+    } catch {
+      setMidtransTestResult({
+        ok: false,
+        text: "Gagal menghubungi server untuk mengetes Midtrans.",
+      });
+    } finally {
+      setTestingMidtrans(false);
+    }
+  }
 
   function handleUseMyGps() {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
@@ -1777,6 +1816,36 @@ export function SettingsTab({
                 </button>
               </div>
             </div>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#171717]/8 bg-white p-3">
+              <div className="text-[11px] text-[#525252]">
+                Uji validitas Server Key &amp; kesesuaian mode{" "}
+                <strong>
+                  {settingsForm.midtransIsProd ? "Production" : "Sandbox"}
+                </strong>{" "}
+                sebelum menerima pembayaran QRIS.
+              </div>
+              <button
+                type="button"
+                disabled={testingMidtrans}
+                onClick={handleTestMidtransConnection}
+                className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#171717]/15 bg-[#fafafa] px-3 text-xs font-medium text-[#171717] hover:bg-[#f4f4f5] disabled:opacity-50"
+              >
+                {testingMidtrans ? "Menguji..." : "Tes Koneksi Midtrans"}
+              </button>
+            </div>
+
+            {midtransTestResult && (
+              <div
+                className={`mt-2.5 rounded-lg border px-3 py-2 text-xs font-medium ${
+                  midtransTestResult.ok
+                    ? "border-[#16a34a]/30 bg-[#f0fdf4] text-[#15803d]"
+                    : "border-[#dc2626]/30 bg-[#fef2f2] text-[#dc2626]"
+                }`}
+              >
+                {midtransTestResult.text}
+              </div>
+            )}
           </div>
         </details>
 
