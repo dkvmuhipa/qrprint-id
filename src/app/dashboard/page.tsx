@@ -1238,9 +1238,7 @@ function DashboardContent() {
               </span>
             </div>
             <p className="mt-1 text-xs text-[#737373]">
-              {entitlement.plan.id === "LIFETIME"
-                ? "Aktif selamanya"
-                : entitlement.isExpired
+              {entitlement.isExpired
                 ? "Masa aktif berakhir"
                 : entitlement.plan.id === "DEMO"
                 ? `Sisa ${entitlement.hoursLeft ?? 24} jam · ${entitlement.quotaUsed}/${entitlement.quotaLimit} cetak`
@@ -1618,8 +1616,9 @@ function DashboardContent() {
                     <code className="font-mono-num rounded bg-white/80 px-1 py-0.5 text-[#991b1b]">
                       PASANG-DAN-JALANKAN.bat
                     </code>
-                    ) di PC kasir agar dokumen langsung tercetak otomatis, atau
-                    buka file di antrean untuk cetak manual.
+                    ) di PC kasir agar dokumen langsung tercetak otomatis begitu
+                    antrean masuk (file cetak mandiri terkunci privat dan hanya
+                    dibaca oleh Print Agent).
                   </p>
                 </div>
               </div>

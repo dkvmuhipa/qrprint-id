@@ -139,9 +139,7 @@ export function BillingTab({
             <div>
               <p className="text-[#737373]">Masa berlaku</p>
               <p className="font-mono-num mt-1 font-medium text-[#171717]">
-                {entitlement.plan.id === "LIFETIME"
-                  ? "Selamanya"
-                  : shop.planExpiresAt
+                {shop.planExpiresAt
                   ? new Date(shop.planExpiresAt).toLocaleDateString("id-ID", {
                       day: "numeric",
                       month: "short",
@@ -380,7 +378,6 @@ export function BillingTab({
                   </div>
 
                   <button
-                    disabled={isCurrent && shop.plan === "LIFETIME"}
                     onClick={() => {
                       setCart((prev) => {
                         const nextPlan = prev.planId === p.id ? null : p.id;
@@ -398,7 +395,7 @@ export function BillingTab({
                         };
                       });
                     }}
-                    className={`btn-action mt-5 h-9 w-full cursor-pointer rounded-lg text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 ${
+                    className={`btn-action mt-5 h-9 w-full cursor-pointer rounded-lg text-xs font-medium ${
                       cart.planId === p.id
                         ? "border border-[#16a34a] bg-[#16a34a]/10 text-[#16a34a]"
                         : p.id === "PRO"
@@ -406,9 +403,7 @@ export function BillingTab({
                         : "bg-[#171717] text-white hover:bg-[#171717]/90"
                     }`}
                   >
-                    {isCurrent && shop.plan === "LIFETIME"
-                      ? "Sudah aktif selamanya"
-                      : cart.planId === p.id
+                    {cart.planId === p.id
                       ? "✓ Di keranjang (klik batal)"
                       : `+ Tambah ${p.name} ke keranjang`}
                   </button>

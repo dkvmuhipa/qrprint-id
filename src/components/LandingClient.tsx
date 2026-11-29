@@ -197,7 +197,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Bagaimana jika pelanggan membatalkan pesanan atau internet sempat putus?",
-    a: "Pelanggan bisa membatalkan pesanan sebelum membayar, dan pesanan yang terbengkalai lebih dari 30 menit otomatis dibatalkan sekaligus file dokumennya dihapus. Jika notifikasi HP tertunda, kasir tetap memiliki tombol Konfirmasi Lunas dan Unduh File manual di Dashboard.",
+    a: "Pelanggan bisa membatalkan pesanan sebelum membayar, dan pesanan yang terbengkalai lebih dari 30 menit otomatis dibatalkan sekaligus file dokumennya dihapus. Jika notifikasi HP tertunda, kasir tetap memiliki tombol Konfirmasi Lunas dan Ulangi Cetak lewat Print Agent di Dashboard (file cetak mandiri tetap terkunci privat agar tidak bisa diintip kasir).",
   },
   {
     q: "Berapa lama proses pemasangan sampai siap terima cetakan?",

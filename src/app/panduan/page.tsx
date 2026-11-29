@@ -94,7 +94,7 @@ const TROUBLESHOOT = [
   },
   {
     q: "Kertas macet saat mencetak, bagaimana cetak ulang tanpa suruh pelanggan bayar lagi?",
-    a: "Di Dashboard → tab Antrean, klik tombol 'Ulangi cetak' pada pesanan yang sedang berstatus 'Sedang mencetak' selama file belum dihapus, atau klik 'Buka file' untuk cetak manual.",
+    a: "Di Dashboard → tab Antrean, klik tombol 'Ulangi cetak' pada pesanan yang sedang berstatus 'Sedang mencetak' selama file belum dihapus agar Print Agent mengirim ulang ke printer (untuk pesanan Jasa Custom non-otomatis, kasir dapat memakai tombol 'Buka file').",
   },
   {
     q: "Pelanggan tidak jadi bayar, apakah file-nya menumpuk di server?",
