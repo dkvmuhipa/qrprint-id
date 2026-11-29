@@ -43,6 +43,7 @@ export function DailyRecapModal({
     shopName: shop.name,
     shopAddress: shop.address,
     dateLabel,
+    timeZone: shop.timeZone,
     todayJobsCount: stats.todayJobsCount || 0,
     todayPagesPrinted: stats.todayPagesPrinted || 0,
     todayQrisRevenue: stats.todayQrisRevenue || 0,

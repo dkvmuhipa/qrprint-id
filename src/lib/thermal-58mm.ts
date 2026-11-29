@@ -3,6 +3,11 @@
  * Mendukung kertas thermal 58mm (lebar cetak efektif 48mm / 32 karakter monospace).
  */
 
+import {
+  getShopTimeZoneShortLabel,
+  normalizeShopTimeZone,
+} from "@/lib/shop-hours";
+
 export interface ThermalReceiptData {
   shopName: string;
   shopAddress?: string;
@@ -36,6 +41,7 @@ export interface ThermalDailyRecapData {
   shopName: string;
   shopAddress?: string;
   dateLabel: string;
+  timeZone?: string;
   todayJobsCount: number;
   todayPagesPrinted: number;
   todayQrisRevenue: number;
@@ -639,9 +645,12 @@ export function printMiniQr58mmWindow(
 
 export function buildDailyRecapEscPos(data: ThermalDailyRecapData): Uint8Array {
   const b = new EscPosBuilder();
+  const tz = normalizeShopTimeZone(data.timeZone);
+  const tzShort = getShopTimeZoneShortLabel(tz);
   const printedAt = (data.printedAt || new Date()).toLocaleTimeString("id-ID", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: tz,
   });
 
   b.init()
@@ -675,7 +684,7 @@ export function buildDailyRecapEscPos(data: ThermalDailyRecapData): Uint8Array {
     .bold(false)
     .divider("-")
     .align("center")
-    .line(`Dicetak pukul ${printedAt} WIB`)
+    .line(`Dicetak pukul ${printedAt} ${tzShort}`)
     .line("Ngeprint by Gellona Teknologi")
     .feed(4)
     .cut();
@@ -684,9 +693,12 @@ export function buildDailyRecapEscPos(data: ThermalDailyRecapData): Uint8Array {
 }
 
 export function printDailyRecap58mmWindow(data: ThermalDailyRecapData): void {
+  const tz = normalizeShopTimeZone(data.timeZone);
+  const tzShort = getShopTimeZoneShortLabel(tz);
   const printedAt = (data.printedAt || new Date()).toLocaleTimeString("id-ID", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: tz,
   });
   const bodyHtml = `
     <div class="center">
@@ -705,7 +717,7 @@ export function printDailyRecap58mmWindow(data: ThermalDailyRecapData): void {
     <div class="total-row"><span>TOTAL</span><span>${escapeHtml(formatRp(data.todayRevenue))}</span></div>
     <hr class="hr" />
     <div class="footer">
-      Dicetak pukul ${escapeHtml(printedAt)}<br/>
+      Dicetak pukul ${escapeHtml(printedAt)} ${escapeHtml(tzShort)}<br/>
       Ngeprint by Gellona Teknologi
     </div>
   `;
