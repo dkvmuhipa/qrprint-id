@@ -117,12 +117,12 @@ export function QrTab({
   );
 
   const sharePromoBox = (
-    <div className="rounded-xl border border-[#16a34a]/20 bg-[#f0fdf4] p-3.5">
-      <div className="flex items-center justify-between gap-2">
+    <div className="min-w-0 overflow-hidden rounded-xl border border-[#16a34a]/20 bg-[#f0fdf4] p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-medium text-[#171717]">
           Promosi &quot;Pesan dari Kos, Tinggal Ambil&quot;
         </p>
-        <span className="rounded border border-[#16a34a]/20 bg-white px-2 py-0.5 text-[10px] font-medium text-[#15803d]">
+        <span className="shrink-0 rounded border border-[#16a34a]/20 bg-white px-2 py-0.5 text-[10px] font-medium text-[#15803d]">
           WA &amp; Bio IG
         </span>
       </div>
@@ -131,7 +131,7 @@ export function QrTab({
         pelanggan bisa kirim PDF &amp; bayar QRIS dari kos/kampus, lalu tinggal
         ambil hasil cetakan tanpa antre!
       </p>
-      <div className="mt-2.5 grid grid-cols-2 gap-2">
+      <div className="mt-2.5 grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
         <button
           type="button"
           onClick={() => {
@@ -173,9 +173,9 @@ export function QrTab({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       {/* Mode Switcher */}
-      <div className="no-print inline-flex flex-wrap gap-1.5 rounded-xl border border-[#171717]/10 bg-white p-1">
+      <div className="no-print inline-flex max-w-full flex-wrap gap-1.5 rounded-xl border border-[#171717]/10 bg-white p-1">
         <button
           type="button"
           onClick={() => setCardMode("poster")}
@@ -203,11 +203,11 @@ export function QrTab({
       </div>
 
       {cardMode === "poster" ? (
-        <div className="grid gap-6 md:grid-cols-12">
+        <div className="grid min-w-0 gap-6 md:grid-cols-12">
           {/* Live Styled Poster Preview */}
           <div
             style={{ backgroundColor: theme.bg }}
-            className="print-poster relative overflow-hidden rounded-2xl border border-[#171717]/15 shadow-sm md:col-span-6"
+            className="print-poster relative min-w-0 w-full overflow-hidden rounded-2xl border border-[#171717]/15 shadow-sm md:col-span-6"
           >
             {/* Top Accent Bar */}
             <div
@@ -218,7 +218,7 @@ export function QrTab({
             {/* Colored Header Banner */}
             <div
               style={{ backgroundColor: theme.headerBg }}
-              className="px-6 pt-5 pb-14 text-center text-white"
+              className="px-4 pt-5 pb-14 text-center text-white sm:px-6"
             >
               <span
                 style={{ backgroundColor: theme.headerAccent }}
@@ -233,7 +233,7 @@ export function QrTab({
             </div>
 
             {/* Floating Hero QR Card */}
-            <div className="px-6 pb-6">
+            <div className="px-4 pb-5 sm:px-6 sm:pb-6">
               <div className="-mt-10 mx-auto max-w-[260px] rounded-2xl border border-black/8 bg-white p-4 text-center shadow-lg">
                 {qrImage && (
                   <div className="relative mx-auto inline-block p-2.5">
@@ -256,7 +256,7 @@ export function QrTab({
                     <img
                       src={qrImage}
                       alt={`QR ${shop.name}`}
-                      className="h-44 w-44"
+                      className="h-44 w-44 max-w-full"
                     />
                   </div>
                 )}
@@ -269,7 +269,7 @@ export function QrTab({
               </div>
 
               {/* 3-Step Mini Cards */}
-              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+              <div className="mt-4 grid grid-cols-3 gap-1.5 text-center sm:gap-2">
                 {[
                   { num: "1", color: theme.primary, title: "Scan & Upload" },
                   { num: "2", color: theme.secondary, title: "Bayar QRIS" },
@@ -277,7 +277,7 @@ export function QrTab({
                 ].map((st) => (
                   <div
                     key={st.num}
-                    className="rounded-xl border border-black/6 bg-white p-2.5 shadow-2xs"
+                    className="min-w-0 rounded-xl border border-black/6 bg-white p-2 shadow-2xs sm:p-2.5"
                   >
                     <span
                       style={{ backgroundColor: st.color }}
@@ -287,7 +287,7 @@ export function QrTab({
                     </span>
                     <p
                       style={{ color: theme.ink }}
-                      className="mt-1.5 text-[11px] font-semibold"
+                      className="mt-1.5 text-[10px] leading-tight font-semibold sm:text-[11px]"
                     >
                       {st.title}
                     </p>
@@ -336,7 +336,7 @@ export function QrTab({
 
               <p
                 style={{ color: theme.muted }}
-                className="font-mono-num mt-2.5 text-center text-[10px]"
+                className="font-mono-num mt-2.5 truncate text-center text-[10px]"
               >
                 {cleanUrl}
               </p>
@@ -344,7 +344,7 @@ export function QrTab({
           </div>
 
           {/* Right Control Panel */}
-          <div className="no-print space-y-4 rounded-xl border border-[#171717]/8 bg-white p-6 md:col-span-6">
+          <div className="no-print min-w-0 w-full space-y-4 rounded-xl border border-[#171717]/8 bg-white p-4 sm:p-6 md:col-span-6">
             <h3 className="text-base font-medium text-[#171717]">
               Poster QR Siap Cetak (Full Color)
             </h3>
@@ -354,12 +354,12 @@ export function QrTab({
               panduan 3 langkah, dan tarif cetak toko Anda.
             </p>
 
-            <div className="rounded-lg border border-[#171717]/8 bg-[#fafafa] p-3.5">
+            <div className="min-w-0 overflow-hidden rounded-lg border border-[#171717]/8 bg-[#fafafa] p-3.5">
               <p className="text-xs text-[#737373]">
                 Tautan langsung portal pelanggan
               </p>
-              <div className="mt-1.5 flex items-center justify-between gap-2">
-                <code className="font-mono-num truncate text-xs text-[#171717]">
+              <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2">
+                <code className="font-mono-num min-w-0 flex-1 truncate text-xs text-[#171717]">
                   {qrUrl}
                 </code>
                 <button
@@ -375,7 +375,7 @@ export function QrTab({
               {themePickerControl}
 
               {/* Size Picker */}
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-[#171717]/8 bg-[#fafafa] px-3 py-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#171717]/8 bg-[#fafafa] px-3 py-2 text-xs">
                 <span className="text-[#525252]">Ukuran poster unduhan</span>
                 <div className="flex gap-1.5">
                   {(["A5", "A4"] as const).map((sz) => (
@@ -399,9 +399,9 @@ export function QrTab({
                 type="button"
                 disabled={downloadingPoster || !qrImage}
                 onClick={onDownloadPosterPng}
-                className="btn-action inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#d9381e] text-xs font-medium text-white hover:bg-[#be2e17] disabled:opacity-50"
+                className="btn-action inline-flex h-auto min-h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#d9381e] px-3 py-2 text-center text-xs leading-snug font-medium whitespace-normal text-white hover:bg-[#be2e17] disabled:opacity-50"
               >
-                <Download className="h-4 w-4" strokeWidth={1.5} />
+                <Download className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                 <span>
                   {downloadingPoster
                     ? "Menyiapkan poster resolusi tinggi..."
@@ -409,12 +409,12 @@ export function QrTab({
                 </span>
               </button>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:gap-2.5">
                 {qrImage && (
                   <a
                     href={qrImage}
                     download={`QR-${shop.shopCode}.png`}
-                    className="btn-action inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#171717]/15 bg-white text-xs font-medium text-[#171717] hover:bg-[#f4f4f5]"
+                    className="btn-action inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#171717]/15 bg-white px-2 text-xs font-medium text-[#171717] hover:bg-[#f4f4f5]"
                   >
                     <QrCode className="h-3.5 w-3.5" strokeWidth={1.5} />
                     <span>Unduh QR saja</span>
@@ -423,7 +423,7 @@ export function QrTab({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="btn-action inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#171717]/15 bg-white text-xs font-medium text-[#171717] hover:bg-[#f4f4f5]"
+                  className="btn-action inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#171717]/15 bg-white px-2 text-xs font-medium text-[#171717] hover:bg-[#f4f4f5]"
                 >
                   <Printer className="h-3.5 w-3.5" strokeWidth={1.5} />
                   <span>Cetak Poster A4/A5</span>
@@ -431,12 +431,12 @@ export function QrTab({
               </div>
 
               {/* Mini QR Thermal 58mm (Bluetooth / USB) */}
-              <div className="rounded-xl border border-[#171717]/10 bg-[#fafafa] p-3.5">
-                <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0 rounded-xl border border-[#171717]/10 bg-[#fafafa] p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-medium text-[#171717]">
                     Cetak Mini QR Thermal 58mm
                   </p>
-                  <span className="font-mono-num rounded border border-[#171717]/10 bg-white px-2 py-0.5 text-[10px] text-[#525252]">
+                  <span className="font-mono-num shrink-0 rounded border border-[#171717]/10 bg-white px-2 py-0.5 text-[10px] text-[#525252]">
                     Bluetooth / USB
                   </span>
                 </div>
@@ -444,7 +444,7 @@ export function QrTab({
                   Punya printer struk 58mm? Cetak QR toko langsung di kertas
                   thermal untuk ditempel sementara di meja kasir.
                 </p>
-                <div className="mt-2.5 grid grid-cols-3 gap-2">
+                <div className="mt-2.5 grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
                   <button
                     type="button"
                     disabled={!qrImage}
@@ -490,9 +490,9 @@ export function QrTab({
           </div>
         </div>
       ) : (
-        <div className="grid gap-6 md:grid-cols-12">
+        <div className="grid min-w-0 gap-6 md:grid-cols-12">
           {/* Live 9:16 IG Story / WA Status Preview */}
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-[#171717]/10 bg-[#fafafa] p-4 sm:p-6 md:col-span-6">
+          <div className="flex min-w-0 flex-col items-center justify-center rounded-2xl border border-[#171717]/10 bg-[#fafafa] p-4 sm:p-6 md:col-span-6">
             <div
               style={{ backgroundColor: theme.bg }}
               className="relative flex aspect-[9/16] w-full max-w-[310px] flex-col justify-between overflow-hidden rounded-[24px] border border-[#171717]/15 shadow-lg"
@@ -662,7 +662,7 @@ export function QrTab({
           </div>
 
           {/* Right Controls for Story Card */}
-          <div className="space-y-4 rounded-xl border border-[#171717]/8 bg-white p-6 md:col-span-6">
+          <div className="min-w-0 w-full space-y-4 rounded-xl border border-[#171717]/8 bg-white p-4 sm:p-6 md:col-span-6">
             <h3 className="text-base font-medium text-[#171717]">
               Kartu Promo IG Story &amp; Status WA (1080×1920)
             </h3>
@@ -717,9 +717,9 @@ export function QrTab({
               type="button"
               disabled={downloadingStory || !qrImage}
               onClick={handleDownloadStoryCardPng}
-              className="btn-action inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#d9381e] text-xs font-medium text-white hover:bg-[#be2e17] disabled:opacity-50"
+              className="btn-action inline-flex h-auto min-h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#d9381e] px-3 py-2 text-center text-xs leading-snug font-medium whitespace-normal text-white hover:bg-[#be2e17] disabled:opacity-50"
             >
-              <Download className="h-4 w-4" strokeWidth={1.5} />
+              <Download className="h-4 w-4 shrink-0" strokeWidth={1.5} />
               <span>
                 {downloadingStory
                   ? "Menyiapkan kartu Story PNG..."

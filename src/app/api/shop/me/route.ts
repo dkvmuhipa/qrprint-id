@@ -420,28 +420,45 @@ export async function PATCH(req: Request) {
     }
 
     // Resolve multi-printer pools (Pro/Premium) while enforcing plan maxPrinters limit
-    const planDef = SAAS_PLANS[shop.plan as keyof typeof SAAS_PLANS] || SAAS_PLANS.DEMO;
+    const prevBwPool = parsePrinterPool(shop.bwPrinter);
+    const prevColorPool = parsePrinterPool(shop.colorPrinter);
+    const prevPhotoPool = parsePrinterPool(shop.photoPrinter);
+
     const nextBwPool = Array.isArray(body.bwPrinters)
       ? body.bwPrinters.map(String).filter(Boolean)
       : body.bwPrinter
       ? [String(body.bwPrinter)]
-      : parsePrinterPool(shop.bwPrinter);
+      : prevBwPool;
     const nextColorPool = Array.isArray(body.colorPrinters)
       ? body.colorPrinters.map(String).filter(Boolean)
       : body.colorPrinter
       ? [String(body.colorPrinter)]
-      : parsePrinterPool(shop.colorPrinter);
+      : prevColorPool;
     const nextPhotoPool = Array.isArray(body.photoPrinters)
       ? body.photoPrinters.map(String).filter(Boolean)
       : body.photoPrinter
       ? [String(body.photoPrinter)]
-      : parsePrinterPool(shop.photoPrinter);
+      : prevPhotoPool;
+
+    const printerFieldsProvided =
+      body.bwPrinter !== undefined ||
+      body.bwPrinters !== undefined ||
+      body.colorPrinter !== undefined ||
+      body.colorPrinters !== undefined ||
+      body.photoPrinter !== undefined ||
+      body.photoPrinters !== undefined;
+
+    const printersChanged =
+      printerFieldsProvided &&
+      (serializePrinterPool(nextBwPool) !== serializePrinterPool(prevBwPool) ||
+        serializePrinterPool(nextColorPool) !== serializePrinterPool(prevColorPool) ||
+        serializePrinterPool(nextPhotoPool) !== serializePrinterPool(prevPhotoPool));
 
     const effectiveMaxPrinters = getEffectiveMaxPrinters(
       shop.plan,
       shop.extraPrinterSlots
     );
-    if (effectiveMaxPrinters !== null) {
+    if (printersChanged && effectiveMaxPrinters !== null) {
       const distinctSelected = new Set(
         [...nextBwPool, ...nextColorPool, ...nextPhotoPool].filter(
           (p) => p && p !== "Default Printer"

@@ -329,9 +329,9 @@ export function SettingsTab({
       : entitlement.plan.maxPrinters;
 
   return (
-    <div className="space-y-5 pb-20">
+    <div className="min-w-0 space-y-5 pb-20">
       {/* Sub-Tab Selector for Clean Settings Navigation */}
-      <div className="flex gap-1.5 overflow-x-auto rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-1.5">
+      <div className="flex max-w-full gap-1.5 overflow-x-auto rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-1.5">
         {(
           [
             { id: "profile", label: "Profil & Lokasi" },
@@ -379,22 +379,33 @@ export function SettingsTab({
           Perubahan langsung diperbarui pada halaman scan QR pelanggan setelah disimpan
         </p>
 
-        {settingsMsg && (
-          <div className="mt-4 rounded-lg border border-[#16a34a]/30 bg-[#16a34a]/10 p-3 text-xs font-medium text-[#16a34a]">
-            {settingsMsg}
-          </div>
-        )}
+        {settingsMsg && (() => {
+          const isErrorMsg = /^(Gagal|Tidak dapat|Batas|Format|Ukuran|Kode URL|Link Google|Koordinat|QRIS Merchant|URL )/i.test(
+            settingsMsg.trim()
+          );
+          return (
+            <div
+              className={`mt-4 rounded-lg border p-3 text-xs font-medium ${
+                isErrorMsg
+                  ? "border-[#dc2626]/30 bg-[#fef2f2] text-[#dc2626]"
+                  : "border-[#16a34a]/30 bg-[#16a34a]/10 text-[#16a34a]"
+              }`}
+            >
+              {settingsMsg}
+            </div>
+          );
+        })()}
 
         {["profile", "pricing", "printer"].includes(settingsSubTab) && (
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {settingsSubTab === "profile" && (
           <>
           {/* Shop Logo Uploader */}
-          <div className="rounded-xl border border-[#171717]/8 bg-[#fafafa] p-4 sm:col-span-2">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5">
+          <div className="min-w-0 rounded-xl border border-[#171717]/8 bg-[#fafafa] p-4 sm:col-span-2">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
+              <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-3.5">
                 {settingsForm.logoDataUrl ? (
-                  <div className="flex h-16 w-40 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#171717]/12 bg-white px-2.5 py-1.5">
+                  <div className="flex h-16 w-40 max-w-full shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#171717]/12 bg-white px-2.5 py-1.5">
                     <img
                       src={settingsForm.logoDataUrl}
                       alt={settingsForm.name || "Logo toko"}
@@ -402,11 +413,11 @@ export function SettingsTab({
                     />
                   </div>
                 ) : (
-                  <div className="flex h-16 w-40 shrink-0 items-center justify-center rounded-xl border border-dashed border-[#171717]/20 bg-white text-[#737373]">
+                  <div className="flex h-16 w-40 max-w-full shrink-0 items-center justify-center rounded-xl border border-dashed border-[#171717]/20 bg-white text-[#737373]">
                     <Printer className="h-6 w-6" strokeWidth={1.5} />
                   </div>
                 )}
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium text-[#171717]">
                     Logo Mitra Toko
                   </p>
@@ -1513,11 +1524,11 @@ export function SettingsTab({
         )}
 
         {settingsSubTab === "payment" && (
-        <div className="mt-6 space-y-6">
+        <div className="mt-6 min-w-0 space-y-6">
         {/* Static-to-Dynamic QRIS Toko Box (All Banks & E-Wallets) */}
-        <div className="rounded-xl border border-[#1f1b16]/10 bg-[#f7f4ee] p-5">
+        <div className="min-w-0 overflow-hidden rounded-xl border border-[#1f1b16]/10 bg-[#f7f4ee] p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-medium text-[#171717]">
                 QRIS Toko — Semua Bank &amp; E-Wallet (Nominal Otomatis)
               </h3>
@@ -1528,7 +1539,7 @@ export function SettingsTab({
                 pelanggan scan.
               </p>
             </div>
-            <span className="font-mono-num rounded-md border border-[#171717]/10 bg-white px-2.5 py-1 text-xs text-[#171717]">
+            <span className="font-mono-num shrink-0 rounded-md border border-[#171717]/10 bg-white px-2.5 py-1 text-xs text-[#171717]">
               {shop.hasStaticQris ? "QRIS Toko Aktif" : "Belum dipasang"}
             </span>
           </div>
@@ -1539,12 +1550,12 @@ export function SettingsTab({
             </p>
           )}
 
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div>
+          <div className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
               <label className="mb-1 block text-xs font-medium text-[#171717]">
                 Unggah Gambar QRIS Toko (Bank / E-Wallet)
               </label>
-              <label className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#171717]/25 bg-white px-3 text-xs font-medium text-[#171717] hover:bg-[#f4f4f5]">
+              <label className="flex h-auto min-h-10 w-full max-w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#171717]/25 bg-white px-3 py-2 text-center text-xs font-medium text-[#171717] hover:bg-[#f4f4f5]">
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
@@ -1560,8 +1571,8 @@ export function SettingsTab({
                 </span>
               </label>
               {shop.hasStaticQris && (
-                <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#16a34a]">
-                  <span className="font-mono-num truncate">
+                <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2 text-[11px] text-[#16a34a]">
+                  <span className="font-mono-num min-w-0 flex-1 truncate">
                     Tersimpan: {shop.staticQrisPreview}
                   </span>
                   <button
@@ -1586,7 +1597,7 @@ export function SettingsTab({
               )}
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="mb-1 block text-xs font-medium text-[#171717]">
                 Atau tempel kode QRIS mentah (opsional)
               </label>
@@ -1617,7 +1628,7 @@ export function SettingsTab({
 
           {/* Ngeprint Listener Android App + Webhook Guide */}
           {shop.canUseListener ? (
-            <div className="mt-4 rounded-lg border border-[#171717]/8 bg-white p-3.5 text-xs">
+            <div className="mt-4 min-w-0 overflow-hidden rounded-lg border border-[#171717]/8 bg-white p-3.5 text-xs">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-[#171717]">
@@ -1630,12 +1641,12 @@ export function SettingsTab({
                     Bisnis / OVO / Bank secara otomatis tanpa klik kasir.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                   <a
                     href={`ngeprint-listener://pair?url=${encodeURIComponent(
                       origin
                     )}&key=${encodeURIComponent(shop.agentKey)}`}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#171717]/15 bg-white px-3 py-1.5 text-xs font-medium text-[#171717] hover:bg-[#f4f4f5]"
+                    className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#171717]/15 bg-white px-3 py-1.5 text-xs font-medium text-[#171717] hover:bg-[#f4f4f5] sm:w-auto"
                   >
                     <Link2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                     <span>Pasangkan Otomatis (1-Klik di HP)</span>
@@ -1643,7 +1654,7 @@ export function SettingsTab({
                   <a
                     href="/downloads/ngeprint-listener.apk"
                     download="ngeprint-listener.apk"
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#d9381e] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#be2e17]"
+                    className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-md bg-[#d9381e] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#be2e17] sm:w-auto"
                   >
                     <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
                     <span>Unduh APK Android</span>
@@ -1651,9 +1662,9 @@ export function SettingsTab({
                 </div>
               </div>
 
-              <div className="mt-3 grid gap-2 rounded-md bg-[#fafafa] p-2.5 text-[11px] text-[#525252] sm:grid-cols-2">
-                <div className="flex items-center justify-between gap-2 rounded border border-[#171717]/8 bg-white px-2.5 py-1.5">
-                  <div className="min-w-0">
+              <div className="mt-3 grid min-w-0 gap-2 rounded-md bg-[#fafafa] p-2.5 text-[11px] text-[#525252] sm:grid-cols-2">
+                <div className="flex min-w-0 items-center justify-between gap-2 overflow-hidden rounded border border-[#171717]/8 bg-white px-2.5 py-1.5">
+                  <div className="min-w-0 flex-1">
                     <p className="text-[10px] text-[#737373]">URL Server</p>
                     <code className="font-mono-num block truncate text-[11px] text-[#171717]">
                       {origin}
@@ -1667,8 +1678,8 @@ export function SettingsTab({
                     {copiedText === "listener_origin" ? "Tersalin" : "Salin"}
                   </button>
                 </div>
-                <div className="flex items-center justify-between gap-2 rounded border border-[#171717]/8 bg-white px-2.5 py-1.5">
-                  <div className="min-w-0">
+                <div className="flex min-w-0 items-center justify-between gap-2 overflow-hidden rounded border border-[#171717]/8 bg-white px-2.5 py-1.5">
+                  <div className="min-w-0 flex-1">
                     <p className="text-[10px] text-[#737373]">
                       Kunci Penghubung Toko (Agent Key)
                     </p>

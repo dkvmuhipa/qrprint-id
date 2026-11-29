@@ -1077,23 +1077,59 @@ function DashboardContent() {
   }
 
   const [togglingOpen, setTogglingOpen] = useState(false);
+  const [openToggleFeedback, setOpenToggleFeedback] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+  const openToggleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   async function handleQuickToggleOpen() {
     if (!data?.shop || togglingOpen) return;
     const nextOpen = data.shop.isOpenManual === false;
     setTogglingOpen(true);
+    setOpenToggleFeedback(null);
+    if (openToggleTimerRef.current) {
+      clearTimeout(openToggleTimerRef.current);
+      openToggleTimerRef.current = null;
+    }
     try {
       const res = await fetch("/api/shop/me", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isOpenManual: nextOpen }),
       });
+      const resJson = await res.json().catch(() => ({}));
       if (res.ok) {
+        setData((prev) =>
+          prev
+            ? { ...prev, shop: { ...prev.shop, isOpenManual: nextOpen } }
+            : prev
+        );
         setSettingsForm((prev) => ({ ...prev, isOpenManual: nextOpen }));
+        setOpenToggleFeedback({
+          type: "ok",
+          text: nextOpen
+            ? "Toko sekarang BUKA — siap menerima pesanan."
+            : "Toko DITUTUP sementara — portal pelanggan menampilkan status tutup.",
+        });
+        openToggleTimerRef.current = setTimeout(() => {
+          setOpenToggleFeedback(null);
+        }, 3500);
         await fetchDashboard();
+      } else {
+        setOpenToggleFeedback({
+          type: "err",
+          text:
+            (typeof resJson.error === "string" && resJson.error) ||
+            "Gagal mengubah status buka/tutup toko.",
+        });
       }
     } catch {
       setConnectionError(true);
+      setOpenToggleFeedback({
+        type: "err",
+        text: "Tidak dapat terhubung ke server. Status toko belum tersimpan.",
+      });
     } finally {
       setTogglingOpen(false);
     }
@@ -1198,7 +1234,7 @@ function DashboardContent() {
   ];
 
   return (
-    <div className="bg-[#f7f4ee] text-[#1f1b16] flex min-h-screen flex-col lg:flex-row">
+    <div className="bg-[#f7f4ee] text-[#1f1b16] flex min-h-screen flex-col overflow-x-clip lg:flex-row">
       {/* Desktop Sidebar */}
       <aside className="no-print hidden w-64 shrink-0 flex-col justify-between border-r border-[#1f1b16]/10 bg-[#fdfbf7] p-4 lg:flex">
         <div>
@@ -1379,8 +1415,8 @@ function DashboardContent() {
 
       {/* Compact Mobile Header (Tabs moved to thumb-friendly Bottom Nav) */}
       <header className="no-print sticky top-0 z-30 border-b border-[#1f1b16]/10 bg-[#fdfbf7] lg:hidden">
-        <div className="flex h-14 items-center justify-between gap-2 px-3 sm:px-4">
-          <div className="flex min-w-0 items-center gap-2">
+        <div className="flex h-14 min-w-0 items-center justify-between gap-2 px-3 sm:px-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <Link
               href="/"
               className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#1f1b16] text-white"
@@ -1405,18 +1441,34 @@ function DashboardContent() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               disabled={togglingOpen}
               onClick={handleQuickToggleOpen}
-              className={`inline-flex h-9 cursor-pointer items-center rounded-lg border px-2.5 text-[11px] font-medium disabled:opacity-60 ${
+              title={
+                shop.isOpenManual !== false
+                  ? "Toko buka — ketuk untuk tutup sementara"
+                  : "Toko tutup — ketuk untuk buka kembali"
+              }
+              className={`inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2 text-[11px] font-medium disabled:opacity-60 ${
                 shop.isOpenManual !== false
                   ? "border-[#16a34a]/30 bg-[#16a34a]/10 text-[#15803d]"
                   : "border-[#dc2626]/30 bg-[#dc2626]/10 text-[#dc2626]"
               }`}
             >
-              {shop.isOpenManual !== false ? "Buka" : "Tutup"}
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  shop.isOpenManual !== false ? "bg-[#16a34a]" : "bg-[#dc2626]"
+                }`}
+              />
+              <span>
+                {togglingOpen
+                  ? "..."
+                  : shop.isOpenManual !== false
+                  ? "Buka"
+                  : "Tutup"}
+              </span>
             </button>
             <PwaInstallButton />
             <button
@@ -1429,7 +1481,7 @@ function DashboardContent() {
               }
               title="Salin link portal toko"
               aria-label="Salin link portal toko"
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#1f1b16]/12 bg-[#f7f4ee] text-[#1f1b16]"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#1f1b16]/12 bg-[#f7f4ee] text-[#1f1b16]"
             >
               {copiedText === "mobile_portal" ? (
                 <Check className="h-3.5 w-3.5 text-[#16a34a]" strokeWidth={1.8} />
@@ -1441,7 +1493,7 @@ function DashboardContent() {
               href={`/s/${shop.shopCode}`}
               target="_blank"
               aria-label="Buka portal pelanggan"
-              className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#1f1b16]/12 bg-[#f7f4ee] px-2.5 text-xs font-medium text-[#1f1b16]"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#1f1b16]/12 bg-[#f7f4ee] px-2 text-xs font-medium text-[#1f1b16]"
             >
               <span className="hidden min-[380px]:inline">Portal</span>
               <ExternalLink
@@ -1452,7 +1504,7 @@ function DashboardContent() {
             <button
               onClick={handleLogout}
               aria-label="Keluar"
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#1f1b16]/12 text-[#5e554a]"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#1f1b16]/12 text-[#5e554a]"
             >
               <LogOut className="h-4 w-4" strokeWidth={1.5} />
             </button>
@@ -1504,8 +1556,36 @@ function DashboardContent() {
       </nav>
 
       {/* Main Content Fluid Area (reserves bottom nav height on mobile) */}
-      <main className="flex-1 px-3.5 pt-5 pb-24 sm:px-8 lg:py-8">
-        <div className="mx-auto max-w-5xl">
+      <main className="min-w-0 w-full flex-1 px-3.5 pt-5 pb-24 sm:px-8 lg:py-8">
+        <div className="mx-auto min-w-0 w-full max-w-5xl">
+          {/* Quick Open/Close Status Feedback Banner */}
+          {openToggleFeedback && (
+            <div
+              className={`no-print mb-4 flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
+                openToggleFeedback.type === "ok"
+                  ? "border-[#16a34a]/30 bg-[#f0fdf4] text-[#15803d]"
+                  : "border-[#dc2626]/30 bg-[#fef2f2] text-[#dc2626]"
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                {openToggleFeedback.type === "ok" ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                ) : (
+                  <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                )}
+                <span>{openToggleFeedback.text}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpenToggleFeedback(null)}
+                aria-label="Tutup notifikasi status toko"
+                className="shrink-0 cursor-pointer rounded-md p-1 opacity-70 hover:bg-black/5 hover:opacity-100"
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
+            </div>
+          )}
+
           {/* Global Broadcast Banner from Super Admin */}
           {data.broadcast &&
             dismissedBroadcastAt !== data.broadcast.updatedAt && (() => {
