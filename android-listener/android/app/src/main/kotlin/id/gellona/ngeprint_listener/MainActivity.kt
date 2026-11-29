@@ -1,8 +1,12 @@
 package id.gellona.ngeprint_listener
 
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -11,6 +15,39 @@ import java.util.concurrent.Executors
 class MainActivity : FlutterActivity() {
     private val channelName = "id.gellona.ngeprint_listener/bridge"
     private val executor = Executors.newSingleThreadExecutor()
+    private var pendingPairMessage: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        handlePairingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handlePairingIntent(intent)
+    }
+
+    private fun handlePairingIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val uri = intent.data ?: return
+        if (uri.scheme != "ngeprint-listener" || uri.host != "pair") return
+
+        val urlParam = uri.getQueryParameter("url")?.trim().orEmpty()
+        val keyParam = uri.getQueryParameter("key")?.trim().orEmpty()
+        if ((urlParam.startsWith("https://") || urlParam.startsWith("http://")) &&
+            keyParam.isNotBlank()
+        ) {
+            ListenerPrefs.saveConfig(
+                context = applicationContext,
+                serverUrl = urlParam,
+                agentKey = keyParam,
+                enabled = true,
+                filterAllRp = ListenerPrefs.isFilterAllRp(applicationContext)
+            )
+            pendingPairMessage = "Toko berhasil dipasangkan otomatis via 1-Klik Link."
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -24,6 +61,34 @@ class MainActivity : FlutterActivity() {
                             "enabled_notification_listeners"
                         ) ?: ""
                         result.success(enabledListeners.contains(packageName))
+                    }
+
+                    "isServiceConnected" -> {
+                        result.success(QrisNotificationService.isServiceConnected)
+                    }
+
+                    "requestRebind" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                            try {
+                                NotificationListenerService.requestRebind(
+                                    ComponentName(
+                                        applicationContext,
+                                        QrisNotificationService::class.java
+                                    )
+                                )
+                                result.success(true)
+                            } catch (e: Exception) {
+                                result.error("REBIND_ERROR", e.message, null)
+                            }
+                        } else {
+                            result.success(false)
+                        }
+                    }
+
+                    "consumePendingPairMessage" -> {
+                        val msg = pendingPairMessage
+                        pendingPairMessage = null
+                        result.success(msg)
                     }
 
                     "openNotificationAccessSettings" -> {

@@ -1574,14 +1574,25 @@ export function SettingsTab({
                     Bisnis / OVO / Bank secara otomatis tanpa klik kasir.
                   </p>
                 </div>
-                <a
-                  href="/downloads/ngeprint-listener.apk"
-                  download="ngeprint-listener.apk"
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#d9381e] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#be2e17]"
-                >
-                  <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  <span>Unduh APK Android</span>
-                </a>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={`ngeprint-listener://pair?url=${encodeURIComponent(
+                      origin
+                    )}&key=${encodeURIComponent(shop.agentKey)}`}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#171717]/15 bg-white px-3 py-1.5 text-xs font-medium text-[#171717] hover:bg-[#f4f4f5]"
+                  >
+                    <Link2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>Pasangkan Otomatis (1-Klik di HP)</span>
+                  </a>
+                  <a
+                    href="/downloads/ngeprint-listener.apk"
+                    download="ngeprint-listener.apk"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#d9381e] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#be2e17]"
+                  >
+                    <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>Unduh APK Android</span>
+                  </a>
+                </div>
               </div>
 
               <div className="mt-3 grid gap-2 rounded-md bg-[#fafafa] p-2.5 text-[11px] text-[#525252] sm:grid-cols-2">

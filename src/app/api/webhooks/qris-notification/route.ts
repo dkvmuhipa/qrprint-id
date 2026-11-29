@@ -22,25 +22,33 @@ import {
  * - "Kamu menerima Rp 12.034 dari QRIS"
  * - "Incoming QRIS IDR 5,021"
  */
-function extractRupiahAmount(text: string): number | null {
+function extractRupiahCandidates(text: string): number[] {
   const clean = String(text || "");
-
-  // Pattern 1: Preceded by Rp / IDR
-  const rpMatch = clean.match(/(?:Rp\.?|IDR)\s*([0-9]{1,3}(?:[.,][0-9]{3})+|[0-9]{3,9})/i);
-  if (rpMatch && rpMatch[1]) {
-    const digits = rpMatch[1].replace(/[.,]/g, "");
+  const seen = new Set<number>();
+  const addCandidate = (rawDigits: string) => {
+    const digits = rawDigits.replace(/[.,]/g, "");
+    if (!digits) return;
     const num = parseInt(digits, 10);
-    if (!isNaN(num) && num >= 100) return num;
+    if (Number.isFinite(num) && num >= 100 && num <= 50_000_000) {
+      seen.add(num);
+    }
+  };
+
+  // Pattern 1: Preceded by Rp / IDR (ignoring optional ,00 or .00 decimals)
+  const rpMatches = clean.matchAll(
+    /(?:Rp\.?|IDR)\s*([0-9]{1,3}(?:[.,][0-9]{3})+|[0-9]{3,9})(?:[.,][0-9]{2}\b)?/gi
+  );
+  for (const m of rpMatches) {
+    if (m[1]) addCandidate(m[1]);
   }
 
-  // Pattern 2: Fallback standalone formatted number like 4.512 or 12.500
-  const numMatch = clean.match(/\b([0-9]{1,3}(?:\.[0-9]{3})+)\b/);
-  if (numMatch && numMatch[1]) {
-    const num = parseInt(numMatch[1].replace(/\./g, ""), 10);
-    if (!isNaN(num) && num >= 100) return num;
+  // Pattern 2: Fallback standalone formatted numbers like 4.512 or 12.500
+  const numMatches = clean.matchAll(/\b([0-9]{1,3}(?:\.[0-9]{3})+)\b/g);
+  for (const m of numMatches) {
+    if (m[1]) addCandidate(m[1]);
   }
 
-  return null;
+  return Array.from(seen);
 }
 
 export async function GET() {
@@ -99,11 +107,20 @@ export async function POST(req: Request) {
       rawText = await req.text().catch(() => "");
     }
 
+    const textCandidates = extractRupiahCandidates(rawText);
+    const candidateAmounts = Array.from(
+      new Set([
+        ...(explicitAmount !== null && explicitAmount >= 100
+          ? [explicitAmount]
+          : []),
+        ...textCandidates,
+      ])
+    );
+
     // MODE 1: PLATFORM SAAS LISTENER (Auto-approve SubscriptionInvoices when Gellona QRIS receives payment)
     const platformListenerKey = (process.env.PLATFORM_LISTENER_KEY || "").trim();
     if (platformListenerKey && agentKey === platformListenerKey) {
-      const detectedAmount = explicitAmount || extractRupiahAmount(rawText);
-      if (!detectedAmount) {
+      if (candidateAmounts.length === 0) {
         return NextResponse.json(
           {
             ok: false,
@@ -116,12 +133,12 @@ export async function POST(req: Request) {
         );
       }
 
-      // Match latest PENDING SaaS invoice within 6 hours with exact unique amount
+      // Match latest PENDING SaaS invoice within 6 hours matching any extracted amount
       const invoiceCutoff = new Date(Date.now() - 6 * 60 * 60 * 1000);
       const matchingInvoice = await prisma.subscriptionInvoice.findFirst({
         where: {
           status: "PENDING",
-          amount: detectedAmount,
+          amount: { in: candidateAmounts },
           createdAt: { gte: invoiceCutoff },
         },
         include: { shop: true },
@@ -133,11 +150,14 @@ export async function POST(req: Request) {
           ok: true,
           matched: false,
           mode: "PLATFORM_SAAS",
-          detectedAmount,
-          message: `Tidak ada tagihan SaaS tertunda dengan nominal tepat Rp ${detectedAmount}.`,
+          detectedAmount: candidateAmounts[0],
+          message: `Tidak ada tagihan SaaS tertunda dengan nominal ${candidateAmounts
+            .map((amt) => `Rp ${amt}`)
+            .join(" / ")}.`,
         });
       }
 
+      const detectedAmount = matchingInvoice.amount;
       const fulfillment = buildShopUpdateForPaidInvoice(
         matchingInvoice.plan,
         matchingInvoice.shop
@@ -209,8 +229,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const detectedAmount = explicitAmount || extractRupiahAmount(rawText);
-    if (!detectedAmount) {
+    if (candidateAmounts.length === 0) {
       return NextResponse.json(
         {
           ok: false,
@@ -224,7 +243,7 @@ export async function POST(req: Request) {
 
     await expireStalePendingJobs(shop.id).catch(() => 0);
 
-    // Match the most recent PENDING QRIS job within the active 30-minute window with exact unique totalPrice
+    // Match the most recent PENDING QRIS job within the active 30-minute window matching any extracted amount
     const activeCutoff = new Date(
       Date.now() - PENDING_JOB_EXPIRE_MINUTES * 60 * 1000
     );
@@ -234,7 +253,7 @@ export async function POST(req: Request) {
         paymentMethod: "QRIS",
         paymentStatus: "PENDING",
         printStatus: "WAITING_PAYMENT",
-        totalPrice: detectedAmount,
+        totalPrice: { in: candidateAmounts },
         createdAt: { gte: activeCutoff },
       },
       orderBy: { createdAt: "desc" },
@@ -244,10 +263,14 @@ export async function POST(req: Request) {
       return NextResponse.json({
         ok: true,
         matched: false,
-        detectedAmount,
-        message: `Tidak ada antrean QRIS tertunda dengan nominal tepat Rp ${detectedAmount}.`,
+        detectedAmount: candidateAmounts[0],
+        message: `Tidak ada antrean QRIS tertunda dengan nominal ${candidateAmounts
+          .map((amt) => `Rp ${amt}`)
+          .join(" / ")}.`,
       });
     }
+
+    const detectedAmount = matchingJob.totalPrice;
 
     const updated = await prisma.printJob.update({
       where: { id: matchingJob.id },

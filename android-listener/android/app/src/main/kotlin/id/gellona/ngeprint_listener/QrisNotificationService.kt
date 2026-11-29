@@ -1,6 +1,8 @@
 package id.gellona.ngeprint_listener
 
 import android.app.Notification
+import android.content.ComponentName
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import java.util.concurrent.ConcurrentHashMap
@@ -14,10 +16,14 @@ class QrisNotificationService : NotificationListenerService() {
     companion object {
         private const val DEDUPE_WINDOW_MS = 8_000L
 
+        @Volatile
+        var isServiceConnected: Boolean = false
+
         private val PAYMENT_PACKAGES = setOf(
             "com.gojek.gobiz",
             "com.gojek.merchant",
             "com.gojek.gopay",
+            "com.gopay.merchant",
             "com.gojek.app",
             "id.dana",
             "id.dana.merchant",
@@ -27,6 +33,7 @@ class QrisNotificationService : NotificationListenerService() {
             "com.bca",
             "com.bca.mybca.omni.android",
             "com.bca.merchant",
+            "id.co.bca.merchant",
             "id.co.bri.brimo",
             "id.co.bri.merchant",
             "id.bmri.livin",
@@ -38,7 +45,14 @@ class QrisNotificationService : NotificationListenerService() {
             "com.shopeepay.merchant",
             "com.linkaja.merchant",
             "com.telkom.mwallet",
-            "id.co.bsi.bsimobile"
+            "id.co.bsi.bsimobile",
+            "id.co.bankbkemobile.digitalbank",
+            "com.jago.digitalBanking",
+            "id.co.bankneo.neobank",
+            "id.flip",
+            "com.moka.pos",
+            "id.kasirpintar.app",
+            "com.majoo.pos"
         )
 
         private val IGNORED_PACKAGES = setOf(
@@ -53,9 +67,26 @@ class QrisNotificationService : NotificationListenerService() {
         )
     }
 
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        isServiceConnected = true
+    }
+
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        isServiceConnected = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try {
+                requestRebind(ComponentName(this, QrisNotificationService::class.java))
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
         if (sbn.isOngoing) return
+        if ((sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
         val pkg = sbn.packageName ?: return
         if (IGNORED_PACKAGES.contains(pkg)) return

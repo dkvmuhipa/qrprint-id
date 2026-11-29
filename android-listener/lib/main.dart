@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -63,23 +64,31 @@ class _ListenerHomePageState extends State<ListenerHomePage>
   final _testAmountCtrl = TextEditingController(text: '1537');
 
   bool _hasPermission = false;
+  bool _isServiceConnected = false;
   bool _enabled = true;
   bool _filterAllRp = true;
   bool _saving = false;
   bool _testing = false;
+  bool _rebindBusy = false;
   String? _statusMessage;
   bool _statusIsError = false;
   List<Map<String, dynamic>> _logs = [];
+  Timer? _autoRefreshTimer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadAll();
+    _autoRefreshTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _refreshStatusAndLogs(),
+    );
   }
 
   @override
   void dispose() {
+    _autoRefreshTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _serverUrlCtrl.dispose();
     _agentKeyCtrl.dispose();
@@ -90,7 +99,7 @@ class _ListenerHomePageState extends State<ListenerHomePage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _refreshStatusAndLogs();
+      _refreshStatusAndLogs(reloadConfig: true);
     }
   }
 
@@ -99,10 +108,14 @@ class _ListenerHomePageState extends State<ListenerHomePage>
       final hasPerm =
           await _channel.invokeMethod<bool>('isNotificationAccessEnabled') ??
               false;
+      final isBound =
+          await _channel.invokeMethod<bool>('isServiceConnected') ?? false;
       final config =
           await _channel.invokeMapMethod<String, dynamic>('getConfig') ?? {};
       final logsJson =
           await _channel.invokeMethod<String>('getLogs') ?? '[]';
+      final pairMsg =
+          await _channel.invokeMethod<String>('consumePendingPairMessage');
 
       final parsedLogs = (jsonDecode(logsJson) as List<dynamic>)
           .map((e) => Map<String, dynamic>.from(e as Map))
@@ -111,32 +124,62 @@ class _ListenerHomePageState extends State<ListenerHomePage>
       if (!mounted) return;
       setState(() {
         _hasPermission = hasPerm;
+        _isServiceConnected = isBound;
         _serverUrlCtrl.text = (config['serverUrl'] as String?) ?? '';
         _agentKeyCtrl.text = (config['agentKey'] as String?) ?? '';
         _enabled = (config['enabled'] as bool?) ?? true;
         _filterAllRp = (config['filterAllRp'] as bool?) ?? true;
         _logs = parsedLogs;
+        if (pairMsg != null && pairMsg.isNotEmpty) {
+          _statusMessage = pairMsg;
+          _statusIsError = false;
+        }
       });
     } catch (e) {
       _showBanner('Gagal memuat konfigurasi: $e', isError: true);
     }
   }
 
-  Future<void> _refreshStatusAndLogs() async {
+  Future<void> _refreshStatusAndLogs({bool reloadConfig = false}) async {
     try {
       final hasPerm =
           await _channel.invokeMethod<bool>('isNotificationAccessEnabled') ??
               false;
+      final isBound =
+          await _channel.invokeMethod<bool>('isServiceConnected') ?? false;
       final logsJson =
           await _channel.invokeMethod<String>('getLogs') ?? '[]';
       final parsedLogs = (jsonDecode(logsJson) as List<dynamic>)
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList();
 
+      Map<String, dynamic>? config;
+      String? pairMsg;
+      if (reloadConfig) {
+        pairMsg =
+            await _channel.invokeMethod<String>('consumePendingPairMessage');
+        if (pairMsg != null && pairMsg.isNotEmpty) {
+          config =
+              await _channel.invokeMapMethod<String, dynamic>('getConfig') ??
+                  {};
+        }
+      }
+
       if (!mounted) return;
       setState(() {
         _hasPermission = hasPerm;
+        _isServiceConnected = isBound;
         _logs = parsedLogs;
+        if (config != null) {
+          _serverUrlCtrl.text = (config['serverUrl'] as String?) ?? '';
+          _agentKeyCtrl.text = (config['agentKey'] as String?) ?? '';
+          _enabled = (config['enabled'] as bool?) ?? true;
+          _filterAllRp = (config['filterAllRp'] as bool?) ?? true;
+        }
+        if (pairMsg != null && pairMsg.isNotEmpty) {
+          _statusMessage = pairMsg;
+          _statusIsError = false;
+        }
       });
     } catch (_) {}
   }
@@ -211,6 +254,27 @@ class _ListenerHomePageState extends State<ListenerHomePage>
     await _channel.invokeMethod('openBatterySettings');
   }
 
+  Future<void> _requestRebind() async {
+    if (_rebindBusy) return;
+    setState(() => _rebindBusy = true);
+    try {
+      await _channel.invokeMethod('requestRebind');
+      await Future.delayed(const Duration(milliseconds: 900));
+      await _refreshStatusAndLogs();
+      if (!mounted) return;
+      _showBanner(
+        _isServiceConnected
+            ? 'Service notifikasi berhasil tersambung ulang.'
+            : 'Permintaan sambung ulang dikirim. Jika masih terputus, matikan lalu aktifkan kembali Izin Notifikasi.',
+        isError: !_isServiceConnected,
+      );
+    } catch (e) {
+      _showBanner('Gagal menyambungkan ulang: $e', isError: true);
+    } finally {
+      if (mounted) setState(() => _rebindBusy = false);
+    }
+  }
+
   Future<void> _sendTestWebhook() async {
     await _saveConfig();
     if (_statusIsError) return;
@@ -249,10 +313,10 @@ class _ListenerHomePageState extends State<ListenerHomePage>
 
   @override
   Widget build(BuildContext context) {
-    final isReady = _hasPermission &&
-        _enabled &&
-        _agentKeyCtrl.text.trim().isNotEmpty &&
+    final hasConfig = _agentKeyCtrl.text.trim().isNotEmpty &&
         _serverUrlCtrl.text.trim().isNotEmpty;
+    final isReady =
+        _hasPermission && _isServiceConnected && _enabled && hasConfig;
 
     return Scaffold(
       appBar: AppBar(
@@ -289,7 +353,7 @@ class _ListenerHomePageState extends State<ListenerHomePage>
                   ),
                 ),
                 Text(
-                  'Otomatisasi QRIS v1.1 • by Gellona Teknologi',
+                  'Otomatisasi QRIS v1.2 • by Gellona Teknologi',
                   style: TextStyle(
                     fontSize: 11,
                     color: NgeprintPalette.muted,
@@ -378,17 +442,41 @@ class _ListenerHomePageState extends State<ListenerHomePage>
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        isReady
-                            ? 'Listener Aktif & Siap'
-                            : (!_hasPermission
-                                ? 'Izin Akses Notifikasi Belum Aktif'
-                                : 'Lengkapi Konfigurasi Toko'),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: NgeprintPalette.ink,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isReady
+                                ? 'Listener Aktif & Terhubung'
+                                : (!_hasPermission
+                                    ? 'Izin Akses Notifikasi Belum Aktif'
+                                    : (!_isServiceConnected
+                                        ? 'Service Terputus oleh Sistem'
+                                        : (!_enabled
+                                            ? 'Listener Dijeda Sementara'
+                                            : 'Lengkapi Konfigurasi Toko'))),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: NgeprintPalette.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _hasPermission
+                                ? (_isServiceConnected
+                                    ? 'Koneksi listener Android: Terhubung aktif'
+                                    : 'Koneksi listener Android: Terputus (perlu sambung ulang)')
+                                : 'Menunggu izin akses notifikasi Android',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: (_hasPermission && _isServiceConnected)
+                                  ? NgeprintPalette.success
+                                  : NgeprintPalette.warning,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     Switch(
@@ -399,10 +487,10 @@ class _ListenerHomePageState extends State<ListenerHomePage>
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(
                   _hasPermission
-                      ? 'Aplikasi berjalan di latar belakang untuk meneruskan notifikasi pembayaran QRIS (GoPay Merchant, DANA Bisnis, OVO, Bank) ke server Ngeprint.'
+                      ? 'Aplikasi memantau notifikasi QRIS (GoPay Merchant, GoBiz, DANA Bisnis, OVO, Bank) secara real-time dengan auto-retry 3× jika jaringan sempat terputus.'
                       : 'Aktifkan izin "Akses Notifikasi" agar aplikasi ini bisa membaca notifikasi uang masuk dari GoPay Merchant dan menandai cetakan otomatis LUNAS.',
                   style: const TextStyle(
                     fontSize: 12.5,
@@ -445,6 +533,28 @@ class _ListenerHomePageState extends State<ListenerHomePage>
                             fontSize: 12.5, fontWeight: FontWeight.w500),
                       ),
                     ),
+                    if (_hasPermission && !_isServiceConnected)
+                      FilledButton.icon(
+                        onPressed: _rebindBusy ? null : _requestRebind,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: NgeprintPalette.accent,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        icon: const Icon(Icons.sync_problem_rounded, size: 16),
+                        label: Text(
+                          _rebindBusy
+                              ? 'Menyambungkan...'
+                              : 'Sambungkan Ulang',
+                          style: const TextStyle(
+                              fontSize: 12.5, fontWeight: FontWeight.w500),
+                        ),
+                      ),
                     if (!_hasPermission)
                       OutlinedButton.icon(
                         onPressed: _openAppInfoSettings,
@@ -505,7 +615,7 @@ class _ListenerHomePageState extends State<ListenerHomePage>
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Salin URL Server dan Agent Key dari Dashboard Ngeprint → menu Tarif & Printer.',
+                  'Salin URL Server dan Agent Key dari Dashboard Ngeprint → menu Tarif & Printer (atau gunakan tombol 1-Klik Pasangkan di HP).',
                   style: TextStyle(
                     fontSize: 12,
                     color: NgeprintPalette.muted,
@@ -518,7 +628,7 @@ class _ListenerHomePageState extends State<ListenerHomePage>
                   controller: _serverUrlCtrl,
                   keyboardType: TextInputType.url,
                   style: const TextStyle(fontSize: 13.5),
-                  decoration: _inputDecoration('https://ngeprint.id'),
+                  decoration: _inputDecoration('https://ngeprint.gellona.web.id'),
                 ),
                 const SizedBox(height: 12),
                 _FieldLabel('Agent Key Toko (AGT_...)'),
