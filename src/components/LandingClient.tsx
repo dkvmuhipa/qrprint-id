@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   QrCode,
@@ -246,29 +246,72 @@ export function LandingClient() {
   const [locError, setLocError] = useState<string | null>(null);
   const [showPartnerMap, setShowPartnerMap] = useState(false);
   const [focusedShopCode, setFocusedShopCode] = useState<string | null>(null);
+  const partnersInFlightRef = useRef(false);
+  const hasInitializedMapRef = useRef(false);
 
   useEffect(() => {
     let active = true;
-    fetch("/api/public/partners", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { partners: [] }))
-      .then((data) => {
+
+    async function loadPartners() {
+      if (partnersInFlightRef.current) return;
+      partnersInFlightRef.current = true;
+      try {
+        const res = await fetch(`/api/public/partners?t=${Date.now()}`, {
+          cache: "no-store",
+        });
+        const data = res.ok ? await res.json() : { partners: [] };
         if (active && Array.isArray(data.partners)) {
           setPartners(data.partners);
-          if (
-            data.partners.some((p: PublicPartnerItem) =>
-              isValidLatLng(p.latitude, p.longitude)
-            )
-          ) {
-            setShowPartnerMap(true);
+          if (!hasInitializedMapRef.current) {
+            hasInitializedMapRef.current = true;
+            if (
+              data.partners.some((p: PublicPartnerItem) =>
+                isValidLatLng(p.latitude, p.longitude)
+              )
+            ) {
+              setShowPartnerMap(true);
+            }
           }
         }
-      })
-      .catch(() => {})
-      .finally(() => {
+      } catch {
+        // ignore transient polling errors
+      } finally {
+        partnersInFlightRef.current = false;
         if (active) setLoadingPartners(false);
-      });
+      }
+    }
+
+    loadPartners();
+
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      loadPartners();
+    }, 8000);
+
+    const onVisibility = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        loadPartners();
+      }
+    };
+    const onFocus = () => {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      loadPartners();
+    };
+    const onOnline = () => {
+      loadPartners();
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("online", onOnline);
+
     return () => {
       active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("online", onOnline);
     };
   }, []);
 
@@ -1091,13 +1134,19 @@ export function LandingClient() {
               Pilih toko mitra aktif di sekitar Anda untuk langsung unggah
               dokumen dan cetak mandiri dari HP.
             </p>
-            <Link
-              href="/mitra"
-              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#d9381e] hover:underline"
-            >
-              <span>Buka halaman direktori penuh &amp; filter tarif</span>
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.6} />
-            </Link>
+            <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/mitra"
+                className="btn-action inline-flex h-10 items-center gap-2 rounded-lg bg-[#d9381e] px-4 text-xs font-semibold text-white shadow-xs hover:bg-[#be2e17]"
+              >
+                <Store className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>
+                  Buka Direktori Penuh &amp; Filter Tarif
+                  {partners.length > 0 ? ` (${partners.length})` : ""}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </Link>
+            </div>
           </div>
           {partners.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
@@ -1446,6 +1495,26 @@ export function LandingClient() {
                 Daftarkan Toko Anda →
               </Link>
             )}
+          </div>
+        )}
+
+        {partners.length > 0 && (
+          <div className="mt-6 flex flex-col items-start justify-between gap-3 rounded-xl border border-[#d9381e]/20 bg-[#fff5f3] p-4 sm:flex-row sm:items-center sm:px-5">
+            <div className="space-y-0.5">
+              <p className="text-xs font-semibold text-[#1f1b16]">
+                Cari toko yang sedang buka, bandingkan tarif termurah, atau filter berdasarkan kota?
+              </p>
+              <p className="text-[11px] text-[#5e554a]">
+                Jelajahi halaman direktori mitra lengkap dengan filter status buka, status printer online, jarak GPS, dan urutan tarif per lembar.
+              </p>
+            </div>
+            <Link
+              href="/mitra"
+              className="btn-action inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#1f1b16] px-4 text-xs font-medium text-[#fdfbf7] hover:bg-[#1f1b16]/90"
+            >
+              <span>Lihat Semua Mitra &amp; Filter Tarif</span>
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.6} />
+            </Link>
           </div>
         )}
       </section>

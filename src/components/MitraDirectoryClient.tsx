@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -65,28 +65,72 @@ export function MitraDirectoryClient() {
   const [showMap, setShowMap] = useState(false);
   const [focusedShopCode, setFocusedShopCode] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const inFlightRef = useRef(false);
+  const hasInitializedMapRef = useRef(false);
 
   useEffect(() => {
     let active = true;
-    fetch("/api/public/partners?limit=100", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { partners: [] }))
-      .then((data) => {
+
+    async function loadPartners() {
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
+      try {
+        const res = await fetch(
+          `/api/public/partners?limit=100&t=${Date.now()}`,
+          { cache: "no-store" }
+        );
+        const data = res.ok ? await res.json() : { partners: [] };
         if (!active || !Array.isArray(data.partners)) return;
         setPartners(data.partners);
-        if (
-          data.partners.some((p: PublicPartnerItem) =>
-            isValidLatLng(p.latitude, p.longitude)
-          )
-        ) {
-          setShowMap(true);
+        if (!hasInitializedMapRef.current) {
+          hasInitializedMapRef.current = true;
+          if (
+            data.partners.some((p: PublicPartnerItem) =>
+              isValidLatLng(p.latitude, p.longitude)
+            )
+          ) {
+            setShowMap(true);
+          }
         }
-      })
-      .catch(() => {})
-      .finally(() => {
+      } catch {
+        // ignore transient polling errors
+      } finally {
+        inFlightRef.current = false;
         if (active) setLoading(false);
-      });
+      }
+    }
+
+    loadPartners();
+
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      loadPartners();
+    }, 8000);
+
+    const onVisibility = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        loadPartners();
+      }
+    };
+    const onFocus = () => {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      loadPartners();
+    };
+    const onOnline = () => {
+      loadPartners();
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("online", onOnline);
+
     return () => {
       active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("online", onOnline);
     };
   }, []);
 

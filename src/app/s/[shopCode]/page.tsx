@@ -351,25 +351,31 @@ function CustomerScanPortalContent({
   useEffect(() => {
     hasLoadedShopRef.current = false;
     loadShop();
-    // Auto-sync shop tariff & agent status every 10 seconds when tab is visible
+    // Auto-sync shop status (open/closed), tariff & agent status every 5 seconds when tab is visible
     const timer = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       if (typeof navigator !== "undefined" && navigator.onLine === false) return;
       loadShop();
-    }, 10000);
+    }, 5000);
     const onVisibility = () => {
       if (typeof document !== "undefined" && !document.hidden) {
         loadShop();
       }
     };
+    const onFocus = () => {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      loadShop();
+    };
     const onOnline = () => {
       loadShop();
     };
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", onFocus);
     window.addEventListener("online", onOnline);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onFocus);
       window.removeEventListener("online", onOnline);
     };
   }, [loadShop]);
