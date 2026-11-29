@@ -95,6 +95,7 @@ export async function GET(
     openHour: shop.openHour,
     closeHour: shop.closeHour,
     openDays: shop.openDays,
+    timeZone: shop.timeZone,
     closedMessage: shop.closedMessage,
   });
 

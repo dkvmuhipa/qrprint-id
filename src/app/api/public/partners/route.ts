@@ -48,6 +48,7 @@ export async function GET(request: Request) {
         openHour: true,
         closeHour: true,
         openDays: true,
+        timeZone: true,
         closedMessage: true,
         createdAt: true,
       },
@@ -68,6 +69,7 @@ export async function GET(request: Request) {
           openHour: s.openHour,
           closeHour: s.closeHour,
           openDays: s.openDays,
+          timeZone: s.timeZone,
           closedMessage: s.closedMessage,
         });
         return {

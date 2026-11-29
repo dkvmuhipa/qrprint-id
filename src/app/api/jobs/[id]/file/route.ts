@@ -12,10 +12,14 @@ export async function GET(
   const agentKey = req.headers.get("x-agent-key");
 
   let shopId: string | null = null;
+  let isAgentRequest = false;
 
   if (agentKey) {
     const shop = await prisma.shop.findUnique({ where: { agentKey } });
-    if (shop) shopId = shop.id;
+    if (shop) {
+      shopId = shop.id;
+      isAgentRequest = true;
+    }
   } else {
     const shop = await getCurrentShop();
     if (shop) shopId = shop.id;
@@ -29,7 +33,24 @@ export async function GET(
     where: { id, shopId },
   });
 
-  if (!job || !job.storedFilePath) {
+  if (!job) {
+    return NextResponse.json(
+      { error: "File sudah dihapus dari server (Privacy by Design)." },
+      { status: 404 }
+    );
+  }
+
+  if (!isAgentRequest && job.jobType !== "CUSTOM_SERVICE") {
+    return NextResponse.json(
+      {
+        error:
+          "Privasi Terjaga: File cetak mandiri hanya dapat diakses oleh Print Agent saat proses cetak otomatis.",
+      },
+      { status: 403 }
+    );
+  }
+
+  if (!job.storedFilePath) {
     return NextResponse.json(
       { error: "File sudah dihapus dari server (Privacy by Design)." },
       { status: 404 }

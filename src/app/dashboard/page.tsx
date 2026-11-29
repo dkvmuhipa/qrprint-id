@@ -204,6 +204,7 @@ function DashboardContent() {
     openHour: "",
     closeHour: "",
     openDays: "",
+    timeZone: "Asia/Jakarta",
     closedMessage: "",
     staticQrisString: "",
     midtransServerKey: "",
@@ -661,6 +662,7 @@ function DashboardContent() {
             openHour: json.shop.openHour || "",
             closeHour: json.shop.closeHour || "",
             openDays: json.shop.openDays || "",
+            timeZone: json.shop.timeZone || "Asia/Jakarta",
             closedMessage: json.shop.closedMessage || "",
             staticQrisString: "",
             midtransServerKey: "",
@@ -846,6 +848,7 @@ function DashboardContent() {
       openHour: s.openHour || "",
       closeHour: s.closeHour || "",
       openDays: s.openDays || "",
+      timeZone: s.timeZone || "Asia/Jakarta",
       closedMessage: s.closedMessage || "",
       staticQrisString: "",
       midtransServerKey: "",
@@ -900,6 +903,8 @@ function DashboardContent() {
         (settingsForm.closeHour || "").trim() !==
           (data.shop.closeHour || "").trim() ||
         (settingsForm.openDays || "") !== (data.shop.openDays || "") ||
+        (settingsForm.timeZone || "Asia/Jakarta") !==
+          (data.shop.timeZone || "Asia/Jakarta") ||
         (settingsForm.closedMessage || "").trim() !==
           (data.shop.closedMessage || "").trim() ||
         Boolean(settingsForm.midtransIsProd) !==
@@ -978,6 +983,7 @@ function DashboardContent() {
         openHour: settingsForm.openHour,
         closeHour: settingsForm.closeHour,
         openDays: settingsForm.openDays,
+        timeZone: settingsForm.timeZone,
         closedMessage: settingsForm.closedMessage,
         midtransIsProd: settingsForm.midtransIsProd,
       };
@@ -1042,6 +1048,7 @@ function DashboardContent() {
             openHour: s.openHour || "",
             closeHour: s.closeHour || "",
             openDays: s.openDays || "",
+            timeZone: s.timeZone || "Asia/Jakarta",
             closedMessage: s.closedMessage || "",
             staticQrisString: "",
             midtransServerKey: "",

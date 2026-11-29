@@ -163,6 +163,7 @@ export async function POST(req: Request) {
       openHour: shop.openHour,
       closeHour: shop.closeHour,
       openDays: shop.openDays,
+      timeZone: shop.timeZone,
       closedMessage: shop.closedMessage,
     });
     if (!openStatus.isOpen) {

@@ -8,6 +8,7 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
+  Lock,
   MessageCircle,
   Printer,
   QrCode,
@@ -555,7 +556,7 @@ export function QueueTab({
                       {formatRupiah(job.totalPrice)}
                     </span>
 
-                    {job.storedFilePath && (
+                    {job.storedFilePath && isCustom && (
                       <a
                         href={`/api/jobs/${job.id}/file`}
                         target="_blank"
@@ -567,6 +568,16 @@ export function QueueTab({
                         />
                         <span>Buka file</span>
                       </a>
+                    )}
+
+                    {job.storedFilePath && !isCustom && (
+                      <span
+                        title="Privasi terjaga: file cetak mandiri hanya diakses otomatis oleh Print Agent dan langsung dihapus setelah selesai dicetak."
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#16a34a]/20 bg-[#16a34a]/8 px-2.5 text-[11px] font-medium text-[#15803d]"
+                      >
+                        <Lock className="h-3 w-3" strokeWidth={1.6} />
+                        <span>File privat</span>
+                      </span>
                     )}
 
                     {job.paymentStatus === "PAID" && (

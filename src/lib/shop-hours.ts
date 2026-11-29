@@ -4,6 +4,43 @@ export interface ShopOpenStatus {
   scheduleLabel: string | null;
 }
 
+export const SHOP_TIMEZONE_OPTIONS = [
+  {
+    id: "Asia/Jakarta",
+    label: "WIB",
+    region: "Sumatra, Jawa, Kalbar, Kalteng",
+    offsetHours: 7,
+  },
+  {
+    id: "Asia/Makassar",
+    label: "WITA",
+    region: "Bali, Kaltim/Kalsel/Kaltara, Sulawesi, NTB/NTT",
+    offsetHours: 8,
+  },
+  {
+    id: "Asia/Jayapura",
+    label: "WIT",
+    region: "Maluku & Papua",
+    offsetHours: 9,
+  },
+] as const;
+
+export type ShopTimeZoneId = (typeof SHOP_TIMEZONE_OPTIONS)[number]["id"];
+
+export function normalizeShopTimeZone(raw?: string | null): ShopTimeZoneId {
+  const clean = String(raw || "").trim();
+  const found = SHOP_TIMEZONE_OPTIONS.find((opt) => opt.id === clean);
+  return found ? found.id : "Asia/Jakarta";
+}
+
+export function getShopTimeZoneShortLabel(
+  raw?: string | null
+): "WIB" | "WITA" | "WIT" {
+  const id = normalizeShopTimeZone(raw);
+  const found = SHOP_TIMEZONE_OPTIONS.find((opt) => opt.id === id);
+  return found ? found.label : "WIB";
+}
+
 export const WEEKDAY_OPTIONS = [
   { day: 1, short: "Sen", full: "Senin" },
   { day: 2, short: "Sel", full: "Selasa" },
@@ -95,10 +132,15 @@ function parseHHMM(raw?: string | null): number | null {
   return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
 }
 
-function getCurrentWibMinutes(): number {
+function getOffsetHoursForTz(tz: ShopTimeZoneId): number {
+  const found = SHOP_TIMEZONE_OPTIONS.find((opt) => opt.id === tz);
+  return found ? found.offsetHours : 7;
+}
+
+function getCurrentMinutesInTz(tz: ShopTimeZoneId): number {
   try {
     const parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Jakarta",
+      timeZone: tz,
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
@@ -109,14 +151,14 @@ function getCurrentWibMinutes(): number {
   } catch {
     const now = new Date();
     const utcMin = now.getUTCHours() * 60 + now.getUTCMinutes();
-    return (utcMin + 7 * 60) % (24 * 60);
+    return (utcMin + getOffsetHoursForTz(tz) * 60) % (24 * 60);
   }
 }
 
-function getCurrentWibDayOfWeek(): number {
+function getCurrentDayOfWeekInTz(tz: ShopTimeZoneId): number {
   try {
     const shortName = new Intl.DateTimeFormat("en-US", {
-      timeZone: "Asia/Jakarta",
+      timeZone: tz,
       weekday: "short",
     }).format(new Date());
     if (EN_WEEKDAY_TO_ISO[shortName]) {
@@ -125,8 +167,10 @@ function getCurrentWibDayOfWeek(): number {
   } catch {
     // fallback below
   }
-  const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000);
-  const utcDay = nowWib.getUTCDay();
+  const nowLocal = new Date(
+    Date.now() + getOffsetHoursForTz(tz) * 60 * 60 * 1000
+  );
+  const utcDay = nowLocal.getUTCDay();
   return utcDay === 0 ? 7 : utcDay;
 }
 
@@ -135,15 +179,20 @@ export function evaluateShopOpenStatus(params: {
   openHour?: string | null;
   closeHour?: string | null;
   openDays?: string | null;
+  timeZone?: string | null;
   closedMessage?: string | null;
 }): ShopOpenStatus {
+  const tz = normalizeShopTimeZone(params.timeZone);
+  const tzLabel = getShopTimeZoneShortLabel(tz);
   const openStr = String(params.openHour || "").trim();
   const closeStr = String(params.closeHour || "").trim();
   const openMin = parseHHMM(openStr);
   const closeMin = parseHHMM(closeStr);
   const daysLabel = formatOpenDaysLabel(params.openDays);
   const hoursLabel =
-    openMin !== null && closeMin !== null ? `${openStr} – ${closeStr} WIB` : null;
+    openMin !== null && closeMin !== null
+      ? `${openStr} – ${closeStr} ${tzLabel}`
+      : null;
   const scheduleLabel =
     daysLabel && hoursLabel
       ? `${daysLabel} · ${hoursLabel}`
@@ -166,11 +215,11 @@ export function evaluateShopOpenStatus(params: {
 
   const openDaysList = parseOpenDays(params.openDays);
   const hasDayRestriction = openDaysList.length > 0 && openDaysList.length < 7;
-  const nowMin = getCurrentWibMinutes();
+  const nowMin = getCurrentMinutesInTz(tz);
   const isOvernight = openMin !== null && closeMin !== null && openMin > closeMin;
 
   if (hasDayRestriction) {
-    const todayDow = getCurrentWibDayOfWeek();
+    const todayDow = getCurrentDayOfWeekInTz(tz);
     const effectiveDow =
       isOvernight && closeMin !== null && nowMin < closeMin
         ? todayDow === 1

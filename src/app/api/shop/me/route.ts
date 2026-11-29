@@ -17,7 +17,7 @@ import { expireStalePendingJobs } from "@/lib/jobs-cleanup";
 import { finalizeDuePrintingJobs } from "@/lib/print-progress";
 import { isValidLatLng } from "@/lib/geo";
 import { resolveMapsUrlCoordinates } from "@/lib/maps-url-resolver";
-import { normalizeOpenDays } from "@/lib/shop-hours";
+import { normalizeOpenDays, normalizeShopTimeZone } from "@/lib/shop-hours";
 import {
   isValidShopSlug,
   parsePrinterPool,
@@ -234,6 +234,7 @@ export async function GET() {
       openHour: shop.openHour || "",
       closeHour: shop.closeHour || "",
       openDays: shop.openDays || "",
+      timeZone: normalizeShopTimeZone(shop.timeZone),
       closedMessage: shop.closedMessage || "",
       qrisName: shop.qrisName,
       hasStaticQris: Boolean(shop.staticQrisString),
@@ -629,6 +630,9 @@ export async function PATCH(req: Request) {
           : {}),
         ...(body.openDays !== undefined
           ? { openDays: normalizeOpenDays(body.openDays) }
+          : {}),
+        ...(body.timeZone !== undefined
+          ? { timeZone: normalizeShopTimeZone(body.timeZone) }
           : {}),
         ...(body.closedMessage !== undefined
           ? { closedMessage: String(body.closedMessage || "").trim().slice(0, 160) }

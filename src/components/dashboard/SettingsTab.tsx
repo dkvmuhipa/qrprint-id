@@ -4,8 +4,11 @@ import { useState, type CSSProperties, type Dispatch, type FormEvent, type SetSt
 import { Bluetooth, Download, Eye, EyeOff, ImagePlus, Link2, LocateFixed, Lock, MapPin, Printer, Trash2 } from "lucide-react";
 import {
   formatOpenDaysLabel,
+  getShopTimeZoneShortLabel,
   normalizeOpenDays,
+  normalizeShopTimeZone,
   parseOpenDays,
+  SHOP_TIMEZONE_OPTIONS,
   WEEKDAY_OPTIONS,
 } from "@/lib/shop-hours";
 import type { EntitlementInfo, PrintJobItem, ShopInfo } from "./types";
@@ -48,6 +51,7 @@ export interface SettingsFormState {
   openHour: string;
   closeHour: string;
   openDays: string;
+  timeZone: string;
   closedMessage: string;
   staticQrisString: string;
   midtransServerKey: string;
@@ -990,58 +994,106 @@ export function SettingsTab({
                 </div>
               );
             })()}
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-[#525252]">
-                  Jam Buka (WIB)
-                </label>
-                <input
-                  type="time"
-                  value={settingsForm.openHour}
-                  onChange={(e) =>
-                    setSettingsForm({
-                      ...settingsForm,
-                      openHour: e.target.value,
-                    })
-                  }
-                  className="font-mono-num h-9 w-full rounded-lg border border-[#171717]/12 bg-white px-3 text-xs font-medium outline-none focus:border-[#171717]"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-[#525252]">
-                  Jam Tutup (WIB)
-                </label>
-                <input
-                  type="time"
-                  value={settingsForm.closeHour}
-                  onChange={(e) =>
-                    setSettingsForm({
-                      ...settingsForm,
-                      closeHour: e.target.value,
-                    })
-                  }
-                  className="font-mono-num h-9 w-full rounded-lg border border-[#171717]/12 bg-white px-3 text-xs font-medium outline-none focus:border-[#171717]"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-[#525252]">
-                  Pesan Saat Tutup (opsional)
-                </label>
-                <input
-                  type="text"
-                  maxLength={160}
-                  placeholder="Misal: Sedang istirahat, buka jam 13.00"
-                  value={settingsForm.closedMessage}
-                  onChange={(e) =>
-                    setSettingsForm({
-                      ...settingsForm,
-                      closedMessage: e.target.value,
-                    })
-                  }
-                  className="h-9 w-full rounded-lg border border-[#171717]/12 bg-white px-3 text-xs outline-none focus:border-[#171717]"
-                />
-              </div>
-            </div>
+            {(() => {
+              const selectedTz = normalizeShopTimeZone(settingsForm.timeZone);
+              const tzShort = getShopTimeZoneShortLabel(selectedTz);
+              const selectedTzObj =
+                SHOP_TIMEZONE_OPTIONS.find((opt) => opt.id === selectedTz) ||
+                SHOP_TIMEZONE_OPTIONS[0];
+              return (
+                <>
+                  <div className="mb-3 rounded-lg border border-[#171717]/10 bg-white p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[11px] font-medium text-[#171717]">
+                          Zona Waktu Toko
+                        </span>
+                        <p className="mt-0.5 text-[10px] text-[#737373]">
+                          {selectedTzObj.label} · {selectedTzObj.region}
+                        </p>
+                      </div>
+                      <div className="inline-flex rounded-lg border border-[#171717]/12 bg-[#fafafa] p-0.5">
+                        {SHOP_TIMEZONE_OPTIONS.map((opt) => {
+                          const isActive = selectedTz === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              title={opt.region}
+                              onClick={() =>
+                                setSettingsForm({
+                                  ...settingsForm,
+                                  timeZone: opt.id,
+                                })
+                              }
+                              className={`cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                                isActive
+                                  ? "bg-[#171717] text-white"
+                                  : "text-[#525252] hover:text-[#171717]"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className="mb-1 block text-[11px] font-medium text-[#525252]">
+                        Jam Buka ({tzShort})
+                      </label>
+                      <input
+                        type="time"
+                        value={settingsForm.openHour}
+                        onChange={(e) =>
+                          setSettingsForm({
+                            ...settingsForm,
+                            openHour: e.target.value,
+                          })
+                        }
+                        className="font-mono-num h-9 w-full rounded-lg border border-[#171717]/12 bg-white px-3 text-xs font-medium outline-none focus:border-[#171717]"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] font-medium text-[#525252]">
+                        Jam Tutup ({tzShort})
+                      </label>
+                      <input
+                        type="time"
+                        value={settingsForm.closeHour}
+                        onChange={(e) =>
+                          setSettingsForm({
+                            ...settingsForm,
+                            closeHour: e.target.value,
+                          })
+                        }
+                        className="font-mono-num h-9 w-full rounded-lg border border-[#171717]/12 bg-white px-3 text-xs font-medium outline-none focus:border-[#171717]"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] font-medium text-[#525252]">
+                        Pesan Saat Tutup (opsional)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={160}
+                        placeholder="Misal: Sedang istirahat, buka jam 13.00"
+                        value={settingsForm.closedMessage}
+                        onChange={(e) =>
+                          setSettingsForm({
+                            ...settingsForm,
+                            closedMessage: e.target.value,
+                          })
+                        }
+                        className="h-9 w-full rounded-lg border border-[#171717]/12 bg-white px-3 text-xs outline-none focus:border-[#171717]"
+                      />
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
           </div>
 
           <div>
