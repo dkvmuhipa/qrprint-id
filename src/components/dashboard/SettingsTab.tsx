@@ -133,6 +133,9 @@ export function SettingsTab({
     text: string;
   } | null>(null);
   const [showMidtransKey, setShowMidtransKey] = useState(false);
+  const [settingsSubTab, setSettingsSubTab] = useState<
+    "profile" | "pricing" | "printer" | "payment" | "extras" | "security"
+  >("profile");
   const [testingMidtrans, setTestingMidtrans] = useState(false);
   const [midtransTestResult, setMidtransTestResult] = useState<{
     ok: boolean;
@@ -326,17 +329,54 @@ export function SettingsTab({
       : entitlement.plan.maxPrinters;
 
   return (
-    <div className="space-y-6 pb-20">
+    <div className="space-y-5 pb-20">
+      {/* Sub-Tab Selector for Clean Settings Navigation */}
+      <div className="flex gap-1.5 overflow-x-auto rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-1.5">
+        {(
+          [
+            { id: "profile", label: "Profil & Lokasi" },
+            { id: "pricing", label: "Tarif & Jadwal" },
+            { id: "printer", label: "Printer" },
+            { id: "payment", label: "Pembayaran & Listener" },
+            { id: "extras", label: "Jasa & Sekolah" },
+            { id: "security", label: "Keamanan" },
+          ] as const
+        ).map((sub) => {
+          const active = settingsSubTab === sub.id;
+          return (
+            <button
+              key={sub.id}
+              type="button"
+              onClick={() => setSettingsSubTab(sub.id)}
+              className={`shrink-0 cursor-pointer rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                active
+                  ? "bg-[#1f1b16] text-[#fdfbf7]"
+                  : "text-[#5e554a] hover:bg-[#efe9df]/70 hover:text-[#1f1b16]"
+              }`}
+            >
+              {sub.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {["profile", "pricing", "printer", "payment"].includes(settingsSubTab) && (
       <form
         autoComplete="off"
         onSubmit={onSaveSettings}
-        className="rounded-xl border border-[#171717]/8 bg-white p-6"
+        className="rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-5 sm:p-6"
       >
-        <h2 className="text-base font-medium text-[#171717]">
-          Konfigurasi tarif cetak &amp; pemetaan printer
+        <h2 className="text-base font-medium text-[#1f1b16]">
+          {settingsSubTab === "profile"
+            ? "Profil toko, logo & titik lokasi peta"
+            : settingsSubTab === "pricing"
+            ? "Tarif cetak per lembar & jadwal operasional"
+            : settingsSubTab === "printer"
+            ? "Pemetaan printer dokumen & thermal 58mm"
+            : "Pembayaran QRIS, Ngeprint Listener & Midtrans"}
         </h2>
-        <p className="mt-0.5 text-xs text-[#737373]">
-          Perubahan tarif langsung diperbarui pada halaman scan QR pelanggan
+        <p className="mt-0.5 text-xs text-[#6b6257]">
+          Perubahan langsung diperbarui pada halaman scan QR pelanggan setelah disimpan
         </p>
 
         {settingsMsg && (
@@ -345,7 +385,10 @@ export function SettingsTab({
           </div>
         )}
 
+        {["profile", "pricing", "printer"].includes(settingsSubTab) && (
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          {settingsSubTab === "profile" && (
+          <>
           {/* Shop Logo Uploader */}
           <div className="rounded-xl border border-[#171717]/8 bg-[#fafafa] p-4 sm:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -741,7 +784,11 @@ export function SettingsTab({
               />
             </div>
           </div>
+          </>
+          )}
 
+          {settingsSubTab === "pricing" && (
+          <>
           <div>
             <label className="mb-1 block text-xs font-medium text-[#171717]">
               Tarif Hitam Putih (Rp/lembar)
@@ -1134,7 +1181,11 @@ export function SettingsTab({
               );
             })()}
           </div>
+          </>
+          )}
 
+          {settingsSubTab === "printer" && (
+          <>
           <div>
             <label className="mb-1 block text-xs font-medium text-[#171717]">
               1. Printer Hitam Putih (Utama)
@@ -1456,10 +1507,15 @@ export function SettingsTab({
               </p>
             )}
           </div>
+          </>
+          )}
         </div>
+        )}
 
+        {settingsSubTab === "payment" && (
+        <div className="mt-6 space-y-6">
         {/* Static-to-Dynamic QRIS Toko Box (All Banks & E-Wallets) */}
-        <div className="mt-8 rounded-xl border border-[#171717]/8 bg-[#fafafa] p-5">
+        <div className="rounded-xl border border-[#1f1b16]/10 bg-[#f7f4ee] p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-medium text-[#171717]">
@@ -1859,26 +1915,34 @@ export function SettingsTab({
             )}
           </div>
         </details>
+        </div>
+        )}
 
-        <button
-          disabled={savingSettings}
-          type="submit"
-          className="btn-action mt-6 h-10 cursor-pointer rounded-lg bg-[#171717] px-6 text-sm font-medium text-white hover:bg-[#171717]/90 disabled:opacity-60"
-        >
-          {savingSettings ? "Menyimpan..." : "Simpan pengaturan"}
-        </button>
+        {["profile", "pricing", "printer", "payment"].includes(settingsSubTab) && (
+          <button
+            disabled={savingSettings}
+            type="submit"
+            className="btn-action mt-6 h-10 cursor-pointer rounded-lg bg-[#1f1b16] px-6 text-sm font-medium text-[#fdfbf7] hover:bg-[#1f1b16]/90 disabled:opacity-60"
+          >
+            {savingSettings ? "Menyimpan..." : "Simpan pengaturan"}
+          </button>
+        )}
       </form>
+      )}
 
-      {/* Katalog Jasa Custom Percetakan */}
-      <CustomServicesSection />
-
-      {/* Mode Sekolah / Lab Kampus (PIN Kuota Tanpa QRIS) */}
-      <QuotaPinsSection />
+      {/* Katalog Jasa Custom Percetakan & PIN Kuota Sekolah */}
+      {settingsSubTab === "extras" && (
+        <div className="space-y-6">
+          <CustomServicesSection />
+          <QuotaPinsSection />
+        </div>
+      )}
 
       {/* Security & Change Password Card */}
+      {settingsSubTab === "security" && (
       <form
         onSubmit={onChangePassword}
-        className="rounded-xl border border-[#171717]/8 bg-white p-6"
+        className="rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-6"
       >
         <div className="flex items-center gap-2">
           <Lock className="h-4 w-4 text-[#171717]" strokeWidth={1.5} />
@@ -1959,11 +2023,12 @@ export function SettingsTab({
         <button
           disabled={savingPw}
           type="submit"
-          className="btn-action mt-4 h-9 cursor-pointer rounded-lg border border-[#171717]/15 bg-[#fafafa] px-4 text-xs font-medium text-[#171717] hover:bg-[#f4f4f5] disabled:opacity-60"
+          className="btn-action mt-4 h-9 cursor-pointer rounded-lg border border-[#1f1b16]/15 bg-[#f7f4ee] px-4 text-xs font-medium text-[#1f1b16] hover:bg-[#efe9df] disabled:opacity-60"
         >
           {savingPw ? "Memperbarui..." : "Perbarui kata sandi"}
         </button>
       </form>
+      )}
     </div>
   );
 }

@@ -35,6 +35,8 @@ import {
   Trash2,
   Bluetooth,
   Megaphone,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
 import { formatInvoicePlanLabel } from "@/lib/plans";
@@ -82,6 +84,7 @@ function DashboardContent() {
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [busyJobId, setBusyJobId] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [focusMode, setFocusMode] = useState(false);
   const [dismissedBroadcastAt, setDismissedBroadcastAt] = useState<string>("");
   const knownPaidJobIdsRef = useRef<Set<string> | null>(null);
   const knownPendingCashIdsRef = useRef<Set<string> | null>(null);
@@ -93,6 +96,8 @@ function DashboardContent() {
       const saved = window.localStorage.getItem("ngeprint_cashier_bell_v1");
       if (saved === "0") setSoundEnabled(false);
       else if (saved === "1") setSoundEnabled(true);
+      const savedFocus = window.localStorage.getItem("ngeprint_cashier_focus_v1");
+      if (savedFocus === "1") setFocusMode(true);
       const dismissed = window.localStorage.getItem("ngeprint_dismissed_broadcast_v1");
       if (dismissed) setDismissedBroadcastAt(dismissed);
     } catch {
@@ -1193,27 +1198,27 @@ function DashboardContent() {
   ];
 
   return (
-    <div className="bg-app flex min-h-screen flex-col lg:flex-row">
+    <div className="bg-[#f7f4ee] text-[#1f1b16] flex min-h-screen flex-col lg:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="no-print hidden w-64 shrink-0 flex-col justify-between border-r border-[#171717]/8 bg-white p-4 lg:flex">
+      <aside className="no-print hidden w-64 shrink-0 flex-col justify-between border-r border-[#1f1b16]/10 bg-[#fdfbf7] p-4 lg:flex">
         <div>
           <div className="flex items-center justify-between px-2 py-1.5">
             <Link href="/" className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#171717] text-white">
+              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#1f1b16] text-[#fdfbf7]">
                 <Printer className="h-4 w-4" strokeWidth={1.5} />
               </div>
-              <span className="text-base font-semibold text-[#171717]">
+              <span className="text-base font-semibold text-[#1f1b16]">
                 Ngeprint
               </span>
             </Link>
-            <span className="font-mono-num text-xs text-[#737373]">
+            <span className="font-mono-num text-xs text-[#6b6257]">
               {shop.shopCode}
             </span>
           </div>
 
-          <div className="mt-4 rounded-xl border border-[#171717]/8 bg-[#fafafa] p-3">
+          <div className="mt-4 rounded-xl border border-[#1f1b16]/10 bg-[#f7f4ee] p-3">
             {shop.logoDataUrl && (
-              <div className="mb-2.5 flex h-12 w-full items-center justify-center overflow-hidden rounded-lg border border-[#171717]/8 bg-white px-3 py-1.5">
+              <div className="mb-2.5 flex h-12 w-full items-center justify-center overflow-hidden rounded-lg border border-[#1f1b16]/10 bg-white px-3 py-1.5">
                 <img
                   src={shop.logoDataUrl}
                   alt={shop.name}
@@ -1223,34 +1228,34 @@ function DashboardContent() {
             )}
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
-                <p className="truncate text-sm font-medium text-[#171717]">
+                <p className="truncate text-sm font-medium text-[#1f1b16]">
                   {shop.name}
                 </p>
               </div>
               <span
                 className={`shrink-0 rounded px-1.5 py-0.5 font-mono-num text-[11px] font-medium ${
                   entitlement.canAcceptJobs
-                    ? "bg-[#16a34a]/10 text-[#16a34a]"
+                    ? "bg-[#16a34a]/10 text-[#15803d]"
                     : "bg-[#dc2626]/10 text-[#dc2626]"
                 }`}
               >
                 {entitlement.plan.id}
               </span>
             </div>
-            <p className="mt-1 text-xs text-[#737373]">
+            <p className="mt-1 text-xs text-[#6b6257]">
               {entitlement.isExpired
                 ? "Masa aktif berakhir"
                 : entitlement.plan.id === "DEMO"
                 ? `Sisa ${entitlement.hoursLeft ?? 24} jam · ${entitlement.quotaUsed}/${entitlement.quotaLimit} cetak`
                 : `Sisa ${entitlement.daysLeft ?? 0} hari`}
             </p>
-            <div className="mt-2.5 flex items-center gap-2 border-t border-[#171717]/8 pt-2 text-xs">
+            <div className="mt-2.5 flex items-center gap-2 border-t border-[#1f1b16]/10 pt-2 text-xs">
               <span
                 className={`h-2 w-2 rounded-full ${
                   shop.isAgentOnline ? "bg-[#16a34a]" : "bg-[#b45309]"
                 }`}
               />
-              <span className="text-[#525252]">
+              <span className="text-[#5e554a]">
                 {shop.isAgentOnline
                   ? "Print Agent aktif"
                   : "Print Agent offline"}
@@ -1275,9 +1280,38 @@ function DashboardContent() {
                 {togglingOpen ? "..." : shop.isOpenManual !== false ? "Tutup" : "Buka"}
               </span>
             </button>
+            <div className="mt-2 grid grid-cols-2 gap-1.5">
+              <Link
+                href={`/s/${shop.shopCode}`}
+                target="_blank"
+                className="inline-flex h-7 items-center justify-center gap-1 rounded-md border border-[#1f1b16]/12 bg-[#fdfbf7] px-2 text-[11px] font-medium text-[#1f1b16] hover:bg-[#efe9df]"
+              >
+                <span>Buka Portal</span>
+                <ExternalLink className="h-3 w-3" strokeWidth={1.6} />
+              </Link>
+              <button
+                type="button"
+                onClick={() =>
+                  copyToClipboard(
+                    `${origin}/s/${shop.shopCode}`,
+                    "sidebar_portal"
+                  )
+                }
+                className="inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded-md border border-[#1f1b16]/12 bg-[#fdfbf7] px-2 text-[11px] font-medium text-[#1f1b16] hover:bg-[#efe9df]"
+              >
+                {copiedText === "sidebar_portal" ? (
+                  <Check className="h-3 w-3 text-[#16a34a]" strokeWidth={1.8} />
+                ) : (
+                  <Copy className="h-3 w-3" strokeWidth={1.6} />
+                )}
+                <span>
+                  {copiedText === "sidebar_portal" ? "Tersalin" : "Salin Link"}
+                </span>
+              </button>
+            </div>
           </div>
 
-          <p className="mt-6 mb-2 px-2 text-xs text-[#737373]">Menu toko</p>
+          <p className="mt-6 mb-2 px-2 text-xs text-[#6b6257]">Menu toko</p>
           <nav className="space-y-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -1288,21 +1322,27 @@ function DashboardContent() {
                   onClick={() => setTab(item.id)}
                   className={`flex h-9 w-full cursor-pointer items-center justify-between rounded-lg px-2.5 text-sm transition-colors duration-150 ${
                     active
-                      ? "bg-[#f4f4f5] font-medium text-[#171717]"
-                      : "text-[#525252] hover:bg-[#fafafa] hover:text-[#171717]"
+                      ? "bg-[#1f1b16] font-medium text-[#fdfbf7]"
+                      : "text-[#5e554a] hover:bg-[#efe9df]/70 hover:text-[#1f1b16]"
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
                     <span className="flex w-4 items-center justify-center">
                       <Icon
-                        className="h-4 w-4 text-[#737373]"
+                        className={`h-4 w-4 ${
+                          active ? "text-[#fdfbf7]" : "text-[#6b6257]"
+                        }`}
                         strokeWidth={1.5}
                       />
                     </span>
                     <span>{item.label}</span>
                   </span>
                   {item.count !== undefined && item.count > 0 && (
-                    <span className="font-mono-num text-xs text-[#d9381e]">
+                    <span
+                      className={`font-mono-num text-xs ${
+                        active ? "text-[#ff8a73]" : "text-[#d9381e]"
+                      }`}
+                    >
                       {item.count}
                     </span>
                   )}
@@ -1312,24 +1352,24 @@ function DashboardContent() {
           </nav>
         </div>
 
-        <div className="space-y-1 border-t border-[#171717]/8 pt-3">
+        <div className="space-y-1 border-t border-[#1f1b16]/10 pt-3">
           <div className="px-2.5 pb-1">
             <PwaInstallButton />
           </div>
           <Link
             href={`/s/${shop.shopCode}`}
             target="_blank"
-            className="flex h-9 items-center justify-between rounded-lg px-2.5 text-xs font-medium text-[#525252] hover:bg-[#f4f4f5] hover:text-[#171717]"
+            className="flex h-9 items-center justify-between rounded-lg px-2.5 text-xs font-medium text-[#5e554a] hover:bg-[#efe9df]/70 hover:text-[#1f1b16]"
           >
             <span>Buka portal pelanggan</span>
             <ExternalLink
-              className="h-3.5 w-3.5 text-[#737373]"
+              className="h-3.5 w-3.5 text-[#6b6257]"
               strokeWidth={1.5}
             />
           </Link>
           <button
             onClick={handleLogout}
-            className="flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-xs text-[#737373] hover:bg-[#f4f4f5] hover:text-[#dc2626]"
+            className="flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-xs text-[#6b6257] hover:bg-[#efe9df]/70 hover:text-[#dc2626]"
           >
             <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
             <span>Keluar akun</span>
@@ -1338,12 +1378,12 @@ function DashboardContent() {
       </aside>
 
       {/* Compact Mobile Header (Tabs moved to thumb-friendly Bottom Nav) */}
-      <header className="no-print sticky top-0 z-30 border-b border-[#171717]/8 bg-white lg:hidden">
+      <header className="no-print sticky top-0 z-30 border-b border-[#1f1b16]/10 bg-[#fdfbf7] lg:hidden">
         <div className="flex h-14 items-center justify-between gap-2 px-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
             <Link
               href="/"
-              className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#171717] text-white"
+              className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#1f1b16] text-white"
             >
               {shop.logoDataUrl ? (
                 <img
@@ -1356,10 +1396,10 @@ function DashboardContent() {
               )}
             </Link>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-[#171717]">
+              <p className="truncate text-sm font-medium text-[#1f1b16]">
                 {shop.name}
               </p>
-              <p className="font-mono-num truncate text-[11px] text-[#737373]">
+              <p className="font-mono-num truncate text-[11px] text-[#6b6257]">
                 {shop.shopCode} · {entitlement.plan.name}
               </p>
             </div>
@@ -1379,22 +1419,40 @@ function DashboardContent() {
               {shop.isOpenManual !== false ? "Buka" : "Tutup"}
             </button>
             <PwaInstallButton />
+            <button
+              type="button"
+              onClick={() =>
+                copyToClipboard(
+                  `${origin}/s/${shop.shopCode}`,
+                  "mobile_portal"
+                )
+              }
+              title="Salin link portal toko"
+              aria-label="Salin link portal toko"
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#1f1b16]/12 bg-[#f7f4ee] text-[#1f1b16]"
+            >
+              {copiedText === "mobile_portal" ? (
+                <Check className="h-3.5 w-3.5 text-[#16a34a]" strokeWidth={1.8} />
+              ) : (
+                <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+              )}
+            </button>
             <Link
               href={`/s/${shop.shopCode}`}
               target="_blank"
               aria-label="Buka portal pelanggan"
-              className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#171717]/10 bg-[#fafafa] px-2.5 text-xs font-medium text-[#171717]"
+              className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#1f1b16]/12 bg-[#f7f4ee] px-2.5 text-xs font-medium text-[#1f1b16]"
             >
               <span className="hidden min-[380px]:inline">Portal</span>
               <ExternalLink
-                className="h-3.5 w-3.5 text-[#737373]"
+                className="h-3.5 w-3.5 text-[#6b6257]"
                 strokeWidth={1.5}
               />
             </Link>
             <button
               onClick={handleLogout}
               aria-label="Keluar"
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#171717]/10 text-[#525252]"
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#1f1b16]/12 text-[#5e554a]"
             >
               <LogOut className="h-4 w-4" strokeWidth={1.5} />
             </button>
@@ -1405,7 +1463,7 @@ function DashboardContent() {
       {/* Native-App Style Fixed Bottom Navigation for Mobile Kasir */}
       <nav
         aria-label="Navigasi Dashboard"
-        className="no-print fixed right-0 bottom-0 left-0 z-40 border-t border-[#171717]/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+        className="no-print fixed right-0 bottom-0 left-0 z-40 border-t border-[#1f1b16]/10 bg-[#fdfbf7]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
       >
         <div className="grid grid-cols-5">
           {NAV_ITEMS.map((item) => {
@@ -1708,11 +1766,39 @@ function DashboardContent() {
                 </button>
 
                 <button
+                  onClick={() => {
+                    const next = !focusMode;
+                    setFocusMode(next);
+                    try {
+                      window.localStorage.setItem(
+                        "ngeprint_cashier_focus_v1",
+                        next ? "1" : "0"
+                      );
+                    } catch {
+                      // ignore storage errors
+                    }
+                  }}
+                  title="Sembunyikan grafik & statistik sementara agar daftar antrean langsung tampil paling atas"
+                  className={`btn-action inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-medium ${
+                    focusMode
+                      ? "border-[#1f1b16] bg-[#1f1b16] text-[#fdfbf7]"
+                      : "border-[#1f1b16]/15 bg-[#fdfbf7] text-[#1f1b16] hover:bg-[#efe9df]"
+                  }`}
+                >
+                  {focusMode ? (
+                    <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.6} />
+                  ) : (
+                    <Maximize2 className="h-3.5 w-3.5 text-[#6b6257]" strokeWidth={1.6} />
+                  )}
+                  <span>{focusMode ? "Keluar Fokus" : "Mode Fokus"}</span>
+                </button>
+
+                <button
                   onClick={fetchDashboard}
-                  className="btn-action inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[#171717]/10 bg-white px-3.5 text-xs font-medium text-[#171717] hover:bg-[#f4f4f5]"
+                  className="btn-action inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[#1f1b16]/12 bg-[#fdfbf7] px-3.5 text-xs font-medium text-[#1f1b16] hover:bg-[#efe9df]"
                 >
                   <RefreshCw
-                    className="h-3.5 w-3.5 text-[#737373]"
+                    className="h-3.5 w-3.5 text-[#6b6257]"
                     strokeWidth={1.5}
                   />
                   <span>Perbarui</span>
@@ -1721,69 +1807,71 @@ function DashboardContent() {
             )}
           </div>
 
-          {/* KPI Stats Row */}
-          <div className="no-print mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="rounded-xl border border-[#171717]/8 bg-white p-4">
-              <p className="text-xs text-[#737373]">Omzet hari ini</p>
-              <p className="font-mono-num mt-2 text-2xl font-medium text-[#171717]">
-                {formatRupiah(stats.todayRevenue)}
-              </p>
-              <p className="font-mono-num mt-1 text-xs text-[#737373]">
-                Kumulatif {formatRupiah(stats.totalRevenue)}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[#171717]/8 bg-white p-4">
-              <p className="text-xs text-[#737373]">Antrean aktif</p>
-              <p className="font-mono-num mt-2 text-2xl font-medium text-[#d9381e]">
-                {stats.activeQueue}
-              </p>
-              <p className="mt-1 text-xs text-[#737373]">
-                Pembaruan otomatis 3 detik
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[#171717]/8 bg-white p-4">
-              <p className="text-xs text-[#737373]">Paket & kuota cetak</p>
-              <p className="font-mono-num mt-2 text-xl font-medium text-[#171717]">
-                {entitlement.plan.name}
-              </p>
-              <p className="font-mono-num mt-1 text-xs text-[#737373]">
-                {entitlement.quotaLimit !== null
-                  ? `${entitlement.quotaUsed} / ${entitlement.quotaLimit} cetakan terpakai`
-                  : `${stats.completedCount} cetakan selesai (Unlimited)`}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[#171717]/8 bg-white p-4">
-              <p className="text-xs text-[#737373]">Status Print Agent</p>
-              <div className="mt-2 flex items-center gap-2">
-                <span
-                  className={`h-2.5 w-2.5 rounded-full ${
-                    shop.isAgentOnline ? "bg-[#16a34a]" : "bg-[#b45309]"
-                  }`}
-                />
-                <span className="font-mono-num text-xl font-medium text-[#171717]">
-                  {shop.isAgentOnline ? "Online" : "Offline"}
-                </span>
+          {/* KPI Stats Row (shown on Queue tab when not in Focus Mode) */}
+          {tab === "queue" && !focusMode && (
+            <div className="no-print mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-4">
+                <p className="text-xs text-[#6b6257]">Omzet hari ini</p>
+                <p className="font-mono-num mt-2 text-2xl font-medium text-[#1f1b16]">
+                  {formatRupiah(stats.todayRevenue)}
+                </p>
+                <p className="font-mono-num mt-1 text-xs text-[#6b6257]">
+                  Kumulatif {formatRupiah(stats.totalRevenue)}
+                </p>
               </div>
-              <p className="mt-1 text-xs text-[#737373]">
-                {(shop.effectiveMaxPrinters !== undefined
-                  ? shop.effectiveMaxPrinters
-                  : entitlement.plan.maxPrinters) !== null
-                  ? `Maks. ${
-                      shop.effectiveMaxPrinters !== undefined
-                        ? shop.effectiveMaxPrinters
-                        : entitlement.plan.maxPrinters
-                    } printer aktif${
-                      (shop.extraPrinterSlots || 0) > 0
-                        ? ` (+${shop.extraPrinterSlots} add-on)`
-                        : ""
-                    }`
-                  : "Multi-printer tanpa batas"}
-              </p>
+
+              <div className="rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-4">
+                <p className="text-xs text-[#6b6257]">Antrean aktif</p>
+                <p className="font-mono-num mt-2 text-2xl font-medium text-[#d9381e]">
+                  {stats.activeQueue}
+                </p>
+                <p className="mt-1 text-xs text-[#6b6257]">
+                  Pembaruan otomatis 3 detik
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-4">
+                <p className="text-xs text-[#6b6257]">Paket & kuota cetak</p>
+                <p className="font-mono-num mt-2 text-xl font-medium text-[#1f1b16]">
+                  {entitlement.plan.name}
+                </p>
+                <p className="font-mono-num mt-1 text-xs text-[#6b6257]">
+                  {entitlement.quotaLimit !== null
+                    ? `${entitlement.quotaUsed} / ${entitlement.quotaLimit} cetakan terpakai`
+                    : `${stats.completedCount} cetakan selesai (Unlimited)`}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-4">
+                <p className="text-xs text-[#6b6257]">Status Print Agent</p>
+                <div className="mt-2 flex items-center gap-2">
+                  <span
+                    className={`h-2.5 w-2.5 rounded-full ${
+                      shop.isAgentOnline ? "bg-[#16a34a]" : "bg-[#b45309]"
+                    }`}
+                  />
+                  <span className="font-mono-num text-xl font-medium text-[#1f1b16]">
+                    {shop.isAgentOnline ? "Online" : "Offline"}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-[#6b6257]">
+                  {(shop.effectiveMaxPrinters !== undefined
+                    ? shop.effectiveMaxPrinters
+                    : entitlement.plan.maxPrinters) !== null
+                    ? `Maks. ${
+                        shop.effectiveMaxPrinters !== undefined
+                          ? shop.effectiveMaxPrinters
+                          : entitlement.plan.maxPrinters
+                      } printer aktif${
+                        (shop.extraPrinterSlots || 0) > 0
+                          ? ` (+${shop.extraPrinterSlots} add-on)`
+                          : ""
+                      }`
+                    : "Multi-printer tanpa batas"}
+                </p>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* TAB 1: PRINT QUEUE */}
           {tab === "queue" && (
@@ -1792,6 +1880,7 @@ function DashboardContent() {
               stats={stats}
               jobs={jobs}
               busyJobId={busyJobId}
+              focusMode={focusMode}
               onNavigateTab={setTab}
               onSelectReceiptJob={setReceiptJob}
               onJobAction={handleJobAction}

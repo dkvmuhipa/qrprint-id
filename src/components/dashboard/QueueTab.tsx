@@ -29,6 +29,7 @@ interface QueueTabProps {
   stats: DashboardStats;
   jobs: PrintJobItem[];
   busyJobId: string | null;
+  focusMode?: boolean;
   onNavigateTab: (tab: "queue" | "qr" | "billing" | "settings" | "agent") => void;
   onSelectReceiptJob: (job: PrintJobItem) => void;
   onJobAction: (
@@ -37,11 +38,35 @@ interface QueueTabProps {
   ) => void;
 }
 
+function isActionRequiredJob(j: PrintJobItem): boolean {
+  if (j.printStatus === "COMPLETED" || j.printStatus === "CANCELLED") {
+    return false;
+  }
+  return (
+    j.paymentStatus === "PENDING" ||
+    j.printStatus === "HOLD_FOR_PICKUP" ||
+    j.jobType === "CUSTOM_SERVICE"
+  );
+}
+
+function formatCompactChartRp(amount: number): string {
+  if (amount <= 0) return "";
+  if (amount >= 1_000_000) {
+    const jt = amount / 1_000_000;
+    return `${jt >= 10 ? Math.round(jt) : Number(jt.toFixed(1))}jt`;
+  }
+  if (amount >= 1000) {
+    return `${Math.round(amount / 1000)}rb`;
+  }
+  return `${amount}`;
+}
+
 export function QueueTab({
   shop,
   stats,
   jobs,
   busyJobId,
+  focusMode = false,
   onNavigateTab,
   onSelectReceiptJob,
   onJobAction,
@@ -49,7 +74,7 @@ export function QueueTab({
   const [hideOnboarding, setHideOnboarding] = useState(false);
   const [jobSearch, setJobSearch] = useState("");
   const [jobFilter, setJobFilter] = useState<
-    "ALL" | "PENDING" | "ACTIVE" | "COMPLETED" | "CANCELLED"
+    "ALL" | "ACTION" | "PENDING" | "ACTIVE" | "COMPLETED" | "CANCELLED"
   >("ALL");
   const [exportMonth, setExportMonth] = useState(() => {
     const now = new Date();
@@ -57,6 +82,7 @@ export function QueueTab({
   });
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [copiedRef, setCopiedRef] = useState(false);
+  const [selectedDayIdx, setSelectedDayIdx] = useState<number | null>(null);
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 30_000);
@@ -79,6 +105,7 @@ export function QueueTab({
   const q = jobSearch.trim().toLowerCase();
   const counts = {
     ALL: jobs.length,
+    ACTION: jobs.filter(isActionRequiredJob).length,
     PENDING: jobs.filter((j) => j.printStatus === "WAITING_PAYMENT").length,
     ACTIVE: jobs.filter(
       (j) =>
@@ -91,6 +118,7 @@ export function QueueTab({
   };
 
   const filteredJobs = jobs.filter((j) => {
+    if (jobFilter === "ACTION" && !isActionRequiredJob(j)) return false;
     if (jobFilter === "PENDING" && j.printStatus !== "WAITING_PAYMENT")
       return false;
     if (
@@ -113,6 +141,18 @@ export function QueueTab({
 
   const dailySeries = stats.dailyRevenue7d || [];
   const maxDayRev = Math.max(1, ...dailySeries.map((d) => d.revenue));
+  const activeDayIdx =
+    dailySeries.length > 0
+      ? Math.min(
+          dailySeries.length - 1,
+          Math.max(
+            0,
+            selectedDayIdx === null ? dailySeries.length - 1 : selectedDayIdx
+          )
+        )
+      : 0;
+  const activeDay = dailySeries[activeDayIdx];
+  const totalReams = ((stats.totalPagesPrinted || 0) / 500).toFixed(2);
   const qrisRev = stats.qrisRevenue || 0;
   const cashRev = stats.cashRevenue || 0;
   const totalMethodRev = Math.max(1, qrisRev + cashRev);
@@ -168,15 +208,15 @@ export function QueueTab({
         </div>
       )}
 
-      {/* Onboarding Checklist (auto-hides when setup is complete) */}
-      {showOnboarding && (
-        <div className="no-print rounded-xl border border-[#171717]/10 bg-white p-5">
+      {/* Onboarding Checklist (auto-hides when setup is complete or Focus Mode active) */}
+      {!focusMode && showOnboarding && (
+        <div className="no-print rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-sm font-medium text-[#171717]">
+              <p className="text-sm font-medium text-[#1f1b16]">
                 Checklist persiapan toko baru
               </p>
-              <p className="mt-0.5 text-xs text-[#737373]">
+              <p className="mt-0.5 text-xs text-[#6b6257]">
                 Selesaikan 3 langkah ini agar pelanggan bisa scan QR, bayar
                 otomatis, dan langsung mencetak
               </p>
@@ -184,7 +224,7 @@ export function QueueTab({
             <button
               type="button"
               onClick={() => setHideOnboarding(true)}
-              className="shrink-0 cursor-pointer text-xs text-[#737373] hover:text-[#171717]"
+              className="shrink-0 cursor-pointer text-xs text-[#6b6257] hover:text-[#1f1b16]"
             >
               Sembunyikan
             </button>
@@ -196,20 +236,20 @@ export function QueueTab({
               className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
                 hasPaymentReady
                   ? "border-[#16a34a]/25 bg-[#16a34a]/5"
-                  : "border-[#171717]/10 bg-[#fafafa] hover:border-[#171717]/30"
+                  : "border-[#1f1b16]/10 bg-[#f7f4ee] hover:border-[#1f1b16]/30"
               }`}
             >
               <CheckCircle2
                 className={`mt-0.5 h-4 w-4 shrink-0 ${
-                  hasPaymentReady ? "text-[#16a34a]" : "text-[#737373]/40"
+                  hasPaymentReady ? "text-[#16a34a]" : "text-[#6b6257]/40"
                 }`}
                 strokeWidth={1.5}
               />
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#171717]">
+                <p className="text-xs font-medium text-[#1f1b16]">
                   1. Pasang QRIS Toko Anda
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#737373]">
+                <p className="mt-0.5 text-[11px] text-[#6b6257]">
                   {hasPaymentReady
                     ? "QRIS sudah terpasang"
                     : "Unggah foto QRIS toko Anda →"}
@@ -223,20 +263,20 @@ export function QueueTab({
               className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${
                 hasAgentEverConnected
                   ? "border-[#16a34a]/25 bg-[#16a34a]/5"
-                  : "border-[#171717]/10 bg-[#fafafa] hover:border-[#171717]/30"
+                  : "border-[#1f1b16]/10 bg-[#f7f4ee] hover:border-[#1f1b16]/30"
               }`}
             >
               <CheckCircle2
                 className={`mt-0.5 h-4 w-4 shrink-0 ${
-                  hasAgentEverConnected ? "text-[#16a34a]" : "text-[#737373]/40"
+                  hasAgentEverConnected ? "text-[#16a34a]" : "text-[#6b6257]/40"
                 }`}
                 strokeWidth={1.5}
               />
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#171717]">
+                <p className="text-xs font-medium text-[#1f1b16]">
                   2. Jalankan Windows Print Agent
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#737373]">
+                <p className="mt-0.5 text-[11px] text-[#6b6257]">
                   {hasAgentEverConnected
                     ? "Print Agent sudah terhubung"
                     : "Hubungkan printer komputer kasir →"}
@@ -247,17 +287,17 @@ export function QueueTab({
             <button
               type="button"
               onClick={() => onNavigateTab("qr")}
-              className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#171717]/10 bg-[#fafafa] p-3 text-left transition-colors hover:border-[#171717]/30"
+              className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#1f1b16]/10 bg-[#f7f4ee] p-3 text-left transition-colors hover:border-[#1f1b16]/30"
             >
               <QrCode
                 className="mt-0.5 h-4 w-4 shrink-0 text-[#d9381e]"
                 strokeWidth={1.5}
               />
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#171717]">
+                <p className="text-xs font-medium text-[#1f1b16]">
                   3. Cetak Poster QR Meja Kasir
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#737373]">
+                <p className="mt-0.5 text-[11px] text-[#6b6257]">
                   Unduh PNG atau cetak langsung →
                 </p>
               </div>
@@ -267,61 +307,96 @@ export function QueueTab({
       )}
 
       {/* 7-Day Revenue & Payment Split Analytics */}
-      {dailySeries.length > 0 && (
+      {!focusMode && dailySeries.length > 0 && (
         <div className="no-print grid gap-3 lg:grid-cols-12">
-          <div className="rounded-xl border border-[#171717]/8 bg-white p-4 lg:col-span-8">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-medium text-[#171717]">
-                Tren omzet 7 hari terakhir
-              </p>
-              <span className="font-mono-num text-[11px] text-[#737373]">
-                Total {stats.totalPagesPrinted || 0} lembar tercetak
+          <div className="rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-4 lg:col-span-8">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-medium text-[#1f1b16]">
+                  Tren omzet 7 hari terakhir
+                </p>
+                {activeDay && (
+                  <p className="font-mono-num mt-0.5 text-[11px] text-[#6b6257]">
+                    <span className="font-semibold text-[#d9381e]">
+                      {activeDay.date}
+                    </span>{" "}
+                    · {formatRupiah(activeDay.revenue)} · {activeDay.jobs}{" "}
+                    transaksi
+                  </p>
+                )}
+              </div>
+              <span className="font-mono-num rounded-md border border-[#1f1b16]/10 bg-[#f7f4ee] px-2 py-0.5 text-[11px] text-[#1f1b16]">
+                {(stats.totalPagesPrinted || 0).toLocaleString("id-ID")} hal (≈{" "}
+                {totalReams} rim)
               </span>
             </div>
-            <div className="mt-4 grid h-24 grid-cols-7 items-end gap-2">
-              {dailySeries.map((day) => {
+            <div className="mt-4 grid h-28 grid-cols-7 items-end gap-1.5 sm:gap-2">
+              {dailySeries.map((day, idx) => {
+                const isSelected = idx === activeDayIdx;
                 const hPct =
                   day.revenue > 0
-                    ? Math.max(12, Math.round((day.revenue / maxDayRev) * 100))
-                    : 4;
+                    ? Math.max(14, Math.round((day.revenue / maxDayRev) * 100))
+                    : 6;
+                const compactVal = formatCompactChartRp(day.revenue);
                 return (
-                  <div
+                  <button
                     key={day.date}
-                    className="flex h-full flex-col items-center justify-end gap-1"
+                    type="button"
+                    onClick={() => setSelectedDayIdx(idx)}
                     title={`${day.date}: ${formatRupiah(day.revenue)} (${day.jobs} transaksi)`}
+                    className="group flex h-full cursor-pointer flex-col items-center justify-end gap-1 focus:outline-none"
                   >
+                    <span
+                      className={`font-mono-num h-3.5 text-[9px] leading-none font-medium ${
+                        isSelected
+                          ? "text-[#d9381e]"
+                          : day.revenue > 0
+                          ? "text-[#6b6257]"
+                          : "text-transparent"
+                      }`}
+                    >
+                      {compactVal || "-"}
+                    </span>
                     <div className="flex w-full flex-1 items-end">
                       <div
                         style={{ height: `${hPct}%` }}
                         className={`w-full rounded-t-md transition-all ${
-                          day.revenue > 0
-                            ? "bg-[#171717]"
-                            : "bg-[#171717]/8"
+                          isSelected
+                            ? "bg-[#d9381e]"
+                            : day.revenue > 0
+                            ? "bg-[#1f1b16] group-hover:bg-[#1f1b16]/80"
+                            : "bg-[#1f1b16]/10"
                         }`}
                       />
                     </div>
-                    <span className="font-mono-num text-[10px] text-[#737373]">
+                    <span
+                      className={`font-mono-num text-[10px] ${
+                        isSelected
+                          ? "font-semibold text-[#d9381e]"
+                          : "text-[#6b6257]"
+                      }`}
+                    >
                       {day.date}
                     </span>
-                  </div>
+                  </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-xl border border-[#171717]/8 bg-white p-4 lg:col-span-4">
-            <p className="text-xs font-medium text-[#171717]">
+          <div className="flex flex-col justify-between rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-4 lg:col-span-4">
+            <p className="text-xs font-medium text-[#1f1b16]">
               Komposisi pembayaran (Lunas)
             </p>
             <div className="mt-3 space-y-2.5 text-xs">
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#525252]">QRIS</span>
-                  <span className="font-mono-num font-medium text-[#171717]">
+                  <span className="text-[#5e554a]">QRIS</span>
+                  <span className="font-mono-num font-medium text-[#1f1b16]">
                     {formatRupiah(qrisRev)}
                   </span>
                 </div>
-                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#171717]/8">
+                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#1f1b16]/10">
                   <div
                     style={{
                       width: `${qrisRev + cashRev > 0 ? qrisPct : 0}%`,
@@ -332,17 +407,17 @@ export function QueueTab({
               </div>
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#525252]">Tunai Kasir</span>
-                  <span className="font-mono-num font-medium text-[#171717]">
+                  <span className="text-[#5e554a]">Tunai Kasir</span>
+                  <span className="font-mono-num font-medium text-[#1f1b16]">
                     {formatRupiah(cashRev)}
                   </span>
                 </div>
-                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#171717]/8">
+                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#1f1b16]/10">
                   <div
                     style={{
                       width: `${qrisRev + cashRev > 0 ? 100 - qrisPct : 0}%`,
                     }}
-                    className="h-full rounded-full bg-[#171717]"
+                    className="h-full rounded-full bg-[#1f1b16]"
                   />
                 </div>
               </div>
@@ -352,60 +427,63 @@ export function QueueTab({
       )}
 
       {/* Monthly Financial Report Export & Paper Ream Audit */}
-      <div className="no-print flex flex-col justify-between gap-3 rounded-xl border border-[#171717]/8 bg-white p-4 sm:flex-row sm:items-center">
-        <div className="flex items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#16a34a]/10 text-[#15803d]">
-            <FileSpreadsheet className="h-4 w-4" strokeWidth={1.7} />
+      {!focusMode && (
+        <div className="no-print flex flex-col justify-between gap-3 rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-4 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#16a34a]/10 text-[#15803d]">
+              <FileSpreadsheet className="h-4 w-4" strokeWidth={1.7} />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-[#1f1b16]">
+                Laporan Keuangan Bulanan &amp; Audit Rim Kertas
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#6b6257]">
+                Total cetak tercatat:{" "}
+                <strong className="font-mono-num text-[#1f1b16]">
+                  {(stats.totalPagesPrinted || 0).toLocaleString("id-ID")} lembar
+                </strong>{" "}
+                (≈{" "}
+                <strong className="font-mono-num text-[#1f1b16]">
+                  {totalReams} rim
+                </strong>
+                ) · Cocok untuk audit setoran kasir &amp; stok kertas.
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-xs font-medium text-[#171717]">
-              Laporan Keuangan Bulanan &amp; Audit Rim Kertas
-            </p>
-            <p className="mt-0.5 text-[11px] text-[#737373]">
-              Total cetak tercatat:{" "}
-              <strong className="font-mono-num text-[#171717]">
-                {(stats.totalPagesPrinted || 0).toLocaleString("id-ID")} lembar
-              </strong>{" "}
-              (≈{" "}
-              <strong className="font-mono-num text-[#171717]">
-                {((stats.totalPagesPrinted || 0) / 500).toFixed(2)} rim
-              </strong>
-              ) · Cocok untuk audit setoran kasir &amp; stok kertas.
-            </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="month"
+              value={exportMonth}
+              onChange={(e) => setExportMonth(e.target.value)}
+              aria-label="Pilih bulan laporan"
+              className="font-mono-num h-9 rounded-lg border border-[#1f1b16]/15 bg-[#f7f4ee] px-2.5 text-xs font-medium text-[#1f1b16] outline-none focus:border-[#1f1b16] focus:bg-white"
+            />
+            <a
+              href={`/api/shop/export?month=${encodeURIComponent(exportMonth)}&format=csv`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1f1b16] px-3 text-xs font-medium text-[#fdfbf7] transition-colors hover:bg-[#1f1b16]/90"
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={1.6} />
+              <span>Export Excel/CSV</span>
+            </a>
+            <a
+              href="/api/shop/export?month=all&format=csv"
+              className="inline-flex h-9 items-center rounded-lg border border-[#1f1b16]/15 bg-white px-2.5 text-xs font-medium text-[#5e554a] transition-colors hover:bg-[#efe9df] hover:text-[#1f1b16]"
+            >
+              Semua
+            </a>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="month"
-            value={exportMonth}
-            onChange={(e) => setExportMonth(e.target.value)}
-            aria-label="Pilih bulan laporan"
-            className="font-mono-num h-9 rounded-lg border border-[#171717]/15 bg-[#fafafa] px-2.5 text-xs font-medium text-[#171717] outline-none focus:border-[#171717] focus:bg-white"
-          />
-          <a
-            href={`/api/shop/export?month=${encodeURIComponent(exportMonth)}&format=csv`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#171717] px-3 text-xs font-medium text-white transition-colors hover:bg-[#333]"
-          >
-            <Download className="h-3.5 w-3.5" strokeWidth={1.6} />
-            <span>Export Excel/CSV</span>
-          </a>
-          <a
-            href="/api/shop/export?month=all&format=csv"
-            className="inline-flex h-9 items-center rounded-lg border border-[#171717]/15 bg-white px-2.5 text-xs font-medium text-[#525252] transition-colors hover:bg-[#f4f4f5] hover:text-[#171717]"
-          >
-            Semua
-          </a>
-        </div>
-      </div>
+      )}
 
       {/* Queue List Card with Search & Filter Bar */}
-      <div className="rounded-xl border border-[#171717]/8 bg-white">
+      <div className="rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7]">
         {jobs.length > 0 && (
-          <div className="no-print flex flex-col gap-3 border-b border-[#171717]/8 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="no-print flex flex-col gap-3 border-b border-[#1f1b16]/8 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
                   { id: "ALL", label: "Semua" },
+                  { id: "ACTION", label: "Perlu Aksi" },
                   { id: "PENDING", label: "Menunggu Bayar" },
                   { id: "ACTIVE", label: "Antrean & Cetak" },
                   { id: "COMPLETED", label: "Selesai" },
@@ -413,6 +491,7 @@ export function QueueTab({
                 ] as const
               ).map((f) => {
                 const active = jobFilter === f.id;
+                const isUrgentAction = f.id === "ACTION" && counts.ACTION > 0;
                 return (
                   <button
                     key={f.id}
@@ -420,14 +499,20 @@ export function QueueTab({
                     onClick={() => setJobFilter(f.id)}
                     className={`cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
                       active
-                        ? "bg-[#171717] text-white"
-                        : "bg-[#fafafa] text-[#525252] hover:bg-[#f4f4f5] hover:text-[#171717]"
+                        ? "bg-[#1f1b16] text-[#fdfbf7]"
+                        : isUrgentAction
+                        ? "border border-[#d9381e]/30 bg-[#d9381e]/10 text-[#d9381e] hover:bg-[#d9381e]/15"
+                        : "bg-[#f7f4ee] text-[#5e554a] hover:bg-[#efe9df] hover:text-[#1f1b16]"
                     }`}
                   >
                     {f.label}{" "}
                     <span
                       className={`font-mono-num ml-1 ${
-                        active ? "text-white/75" : "text-[#737373]"
+                        active
+                          ? "text-[#fdfbf7]/80"
+                          : isUrgentAction
+                          ? "font-bold text-[#d9381e]"
+                          : "text-[#6b6257]"
                       }`}
                     >
                       {counts[f.id]}
@@ -439,7 +524,7 @@ export function QueueTab({
 
             <div className="relative w-full sm:w-60">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#737373]"
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6b6257]"
                 strokeWidth={1.5}
               />
               <input
@@ -447,7 +532,7 @@ export function QueueTab({
                 value={jobSearch}
                 onChange={(e) => setJobSearch(e.target.value)}
                 placeholder="Cari kode job, nama, file..."
-                className="h-9 w-full rounded-lg border border-[#171717]/12 bg-[#fafafa] pr-3 pl-8 text-xs outline-none focus:border-[#171717] focus:bg-white"
+                className="h-9 w-full rounded-lg border border-[#1f1b16]/12 bg-[#f7f4ee] pr-3 pl-8 text-xs outline-none focus:border-[#1f1b16] focus:bg-white"
               />
             </div>
           </div>
@@ -761,7 +846,7 @@ export function QueueTab({
       </div>
 
       {/* Quick-Share Referral Mitra (+10 Hari Gratis) */}
-      {(() => {
+      {!focusMode && (() => {
         const refOrigin =
           typeof window !== "undefined"
             ? window.location.origin
