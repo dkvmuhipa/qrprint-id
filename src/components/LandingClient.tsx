@@ -1312,6 +1312,26 @@ export function LandingClient() {
                   Panduan penggunaan
                 </Link>
               </li>
+              <li>
+                <Link href="/mitra" className="hover:text-[#1f1b16]">
+                  Direktori mitra toko
+                </Link>
+              </li>
+              <li>
+                <Link href="/sekolah" className="hover:text-[#1f1b16]">
+                  Untuk Sekolah &amp; Lab
+                </Link>
+              </li>
+              <li>
+                <Link href="/tools" className="hover:text-[#1f1b16]">
+                  Alat PDF gratis
+                </Link>
+              </li>
+              <li>
+                <Link href="/brosur" className="hover:text-[#1f1b16]">
+                  Brosur cetak A4
+                </Link>
+              </li>
             </ul>
           </div>
 
