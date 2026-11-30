@@ -3,9 +3,10 @@ import { Navbar } from "@/components/Navbar";
 import { PdfToolsClient } from "@/components/PdfToolsClient";
 
 export const metadata: Metadata = {
-  title: "Alat PDF Gratis Mahasiswa — Gabung, Pisah & Foto ke PDF | Ngeprint",
+  title:
+    "Alat PDF & Scan Dokumen Gratis — CamScanner, Gabung, Pisah PDF | Ngeprint",
   description:
-    "Gabungkan banyak file PDF, ekstrak halaman tertentu, atau ubah foto JPG/PNG menjadi PDF A4 siap cetak secara gratis 100% di browser tanpa kirim file ke server.",
+    "Scan dokumen dari kamera HP dengan pelurus perspektif & filter hapus bayangan ala CamScanner, gabung banyak PDF, ekstrak halaman, atau foto ke PDF A4 100% gratis di browser.",
 };
 
 export default function PdfToolsPage() {

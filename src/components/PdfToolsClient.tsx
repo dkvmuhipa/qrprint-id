@@ -7,6 +7,7 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  Camera,
   Download,
   FilePlus2,
   Files,
@@ -17,8 +18,9 @@ import {
   Trash2,
 } from "lucide-react";
 import { parsePageRangeIndices } from "@/lib/utils";
+import { DocScannerTool } from "@/components/DocScannerTool";
 
-type ToolTab = "merge" | "split" | "img2pdf";
+type ToolTab = "scan" | "merge" | "split" | "img2pdf";
 
 const MAX_TOOL_FILE_BYTES = 25 * 1024 * 1024; // 25 MB per file
 
@@ -49,7 +51,7 @@ function triggerPdfDownload(bytes: Uint8Array, filename: string) {
 }
 
 export function PdfToolsClient() {
-  const [tab, setTab] = useState<ToolTab>("merge");
+  const [tab, setTab] = useState<ToolTab>("scan");
   const [busy, setBusy] = useState(false);
   const [quickPartners, setQuickPartners] = useState<QuickPartner[]>([]);
   const [statusMsg, setStatusMsg] = useState<{
@@ -312,8 +314,14 @@ export function PdfToolsClient() {
       </div>
 
       {/* Mode Tabs */}
-      <div className="mt-7 grid gap-2 sm:grid-cols-3">
+      <div className="mt-7 grid grid-cols-2 gap-2 lg:grid-cols-4">
         {[
+          {
+            id: "scan" as const,
+            label: "Scan Dokumen",
+            sub: "Luruskan & hapus bayangan",
+            icon: Camera,
+          },
           {
             id: "merge" as const,
             label: "Gabung PDF",
@@ -393,7 +401,9 @@ export function PdfToolsClient() {
       )}
 
       {/* Workspace Card */}
-      <div className="mt-5 rounded-2xl border border-[#1f1b16]/12 bg-[#fdfbf7] p-6">
+      <div className="mt-5 rounded-2xl border border-[#1f1b16]/12 bg-[#fdfbf7] p-5 sm:p-6">
+        {tab === "scan" && <DocScannerTool onStatus={setStatusMsg} />}
+
         {tab === "merge" && (
           <div>
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#1f1b16]/20 bg-[#f7f4ee]/70 px-4 py-8 text-center hover:border-[#1f1b16]/40">
