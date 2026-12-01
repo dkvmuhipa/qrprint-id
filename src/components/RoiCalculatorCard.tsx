@@ -38,20 +38,20 @@ export function RoiCalculatorCard({ compact = false }: RoiCalculatorCardProps) {
 
   return (
     <div
-      className={`rounded-2xl border border-[#1f1b16]/12 bg-[#fdfbf7] ${
-        compact ? "p-5" : "p-6 sm:p-8"
+      className={`min-w-0 overflow-hidden rounded-2xl border border-[#1f1b16]/12 bg-[#fdfbf7] ${
+        compact ? "p-4 sm:p-5" : "p-4 sm:p-8"
       }`}
     >
       {/* Header + Single-Plan Switcher */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-        <div className="max-w-xl">
+        <div className="min-w-0 max-w-xl">
           <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#d9381e]">
             <Calculator className="h-3.5 w-3.5" strokeWidth={1.7} />
             <span>Simulasi Hitungan Toko</span>
           </p>
           <h3
             className={`mt-1 font-medium text-[#1f1b16] ${
-              compact ? "text-lg" : "text-xl sm:text-2xl"
+              compact ? "text-base sm:text-lg" : "text-lg sm:text-2xl"
             }`}
           >
             Berapa lembar print sehari untuk menutup biaya Ngeprint?
@@ -63,7 +63,7 @@ export function RoiCalculatorCard({ compact = false }: RoiCalculatorCardProps) {
         </div>
 
         {/* Plan Switcher Tabs */}
-        <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#1f1b16]/10 bg-[#f7f4ee] p-1.5 lg:w-[370px] lg:shrink-0">
+        <div className="grid grid-cols-1 gap-2 rounded-xl border border-[#1f1b16]/10 bg-[#f7f4ee] p-1.5 min-[420px]:grid-cols-2 lg:w-[370px] lg:shrink-0">
           <button
             type="button"
             onClick={() => setSelectedPlan("BULANAN")}
@@ -106,18 +106,18 @@ export function RoiCalculatorCard({ compact = false }: RoiCalculatorCardProps) {
         </div>
       </div>
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-12">
+      <div className="mt-5 grid min-w-0 gap-5 lg:grid-cols-12 lg:gap-6">
         {/* Left: 3 Everyday Photocopy Inputs */}
-        <div className="space-y-4 rounded-xl border border-[#1f1b16]/10 bg-[#f7f4ee]/80 p-4 sm:p-5 lg:col-span-6">
+        <div className="min-w-0 space-y-4 rounded-xl border border-[#1f1b16]/10 bg-[#f7f4ee]/80 p-4 sm:p-5 lg:col-span-6">
           <div>
-            <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
               <label
                 htmlFor="roi-customers"
                 className="font-medium text-[#1f1b16]"
               >
                 Pelanggan print lewat QR per hari
               </label>
-              <span className="font-mono-num rounded-md border border-[#1f1b16]/10 bg-white px-2.5 py-0.5 font-semibold text-[#d9381e]">
+              <span className="font-mono-num shrink-0 rounded-md border border-[#1f1b16]/10 bg-white px-2.5 py-0.5 font-semibold text-[#d9381e]">
                 {customersPerDay} orang/hari
               </span>
             </div>
@@ -139,11 +139,11 @@ export function RoiCalculatorCard({ compact = false }: RoiCalculatorCardProps) {
           </div>
 
           <div>
-            <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
               <label htmlFor="roi-pages" className="font-medium text-[#1f1b16]">
                 Rata-rata lembar per orang
               </label>
-              <span className="font-mono-num rounded-md border border-[#1f1b16]/10 bg-white px-2.5 py-0.5 font-semibold text-[#1f1b16]">
+              <span className="font-mono-num shrink-0 rounded-md border border-[#1f1b16]/10 bg-white px-2.5 py-0.5 font-semibold text-[#1f1b16]">
                 {pagesPerCustomer} lembar
               </span>
             </div>
@@ -157,24 +157,24 @@ export function RoiCalculatorCard({ compact = false }: RoiCalculatorCardProps) {
               onChange={(e) => setPagesPerCustomer(Number(e.target.value))}
               className="mt-2 h-2 w-full cursor-pointer [color-scheme:light] accent-[#d9381e]"
             />
-            <div className="mt-1 flex items-center justify-between text-[10px] text-[#7b7266]">
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[10px] text-[#7b7266]">
               <span className="font-mono-num">2 lbr</span>
               <span className="font-mono-num font-medium text-[#5e554a]">
-                Total cetak via QR: {totalSheetsPerDay} lembar per hari
+                Total: {totalSheetsPerDay} lbr/hari
               </span>
               <span className="font-mono-num">40 lbr</span>
             </div>
           </div>
 
           <div>
-            <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
               <label
                 htmlFor="roi-price"
                 className="font-medium text-[#1f1b16]"
               >
                 Tarif print rata-rata per lembar
               </label>
-              <span className="font-mono-num rounded-md border border-[#1f1b16]/10 bg-white px-2.5 py-0.5 font-semibold text-[#1f1b16]">
+              <span className="font-mono-num shrink-0 rounded-md border border-[#1f1b16]/10 bg-white px-2.5 py-0.5 font-semibold text-[#1f1b16]">
                 {formatRupiah(pricePerPage)}/lembar
               </span>
             </div>
@@ -197,8 +197,8 @@ export function RoiCalculatorCard({ compact = false }: RoiCalculatorCardProps) {
         </div>
 
         {/* Right: Clean 3-Line Receipt + 1-Sentence Takeaway */}
-        <div className="flex flex-col justify-between gap-4 rounded-xl bg-[#1f1b16] p-5 text-[#fdfbf7] lg:col-span-6">
-          <div>
+        <div className="flex min-w-0 flex-col justify-between gap-4 overflow-hidden rounded-xl bg-[#1f1b16] p-4 text-[#fdfbf7] sm:p-5 lg:col-span-6">
+          <div className="min-w-0">
             <p className="text-[11px] font-semibold tracking-wider text-white/65 uppercase">
               Nota Hitungan 30 Hari
             </p>
@@ -206,7 +206,7 @@ export function RoiCalculatorCard({ compact = false }: RoiCalculatorCardProps) {
             {/* 3-line breakdown */}
             <div className="mt-3 space-y-2.5 text-xs">
               <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <p className="text-white/90">Omzet cetak via QR (30 hari)</p>
                   <p className="font-mono-num text-[11px] text-white/60">
                     {formatRupiah(dailyGross)} per hari
@@ -218,7 +218,7 @@ export function RoiCalculatorCard({ compact = false }: RoiCalculatorCardProps) {
               </div>
 
               <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <p className="text-white/90">Biaya aplikasi Ngeprint</p>
                   <p className="text-[11px] text-white/60">
                     {selectedPlan === "PRO"
@@ -231,12 +231,12 @@ export function RoiCalculatorCard({ compact = false }: RoiCalculatorCardProps) {
                 </span>
               </div>
 
-              <div className="flex items-baseline justify-between gap-3 border-t border-white/15 pt-3">
+              <div className="flex flex-col gap-1 border-t border-white/15 pt-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
                 <p className="text-xs font-medium text-white/90">
                   Omzet bersih setelah biaya aplikasi
                 </p>
                 <p
-                  className={`font-mono-num shrink-0 text-xl font-bold sm:text-2xl ${
+                  className={`font-mono-num text-xl leading-tight font-bold break-words sm:shrink-0 sm:text-2xl ${
                     netAfterApp >= 0 ? "text-[#86efac]" : "text-[#fca5a5]"
                   }`}
                 >
@@ -254,7 +254,7 @@ export function RoiCalculatorCard({ compact = false }: RoiCalculatorCardProps) {
                   className="mt-0.5 h-4 w-4 shrink-0 text-[#15803d]"
                   strokeWidth={2}
                 />
-                <div>
+                <div className="min-w-0">
                   <p>
                     <strong>
                       Intinya: cukup {sheetsPerDayToBreakEven} lembar print per
@@ -266,8 +266,8 @@ export function RoiCalculatorCard({ compact = false }: RoiCalculatorCardProps) {
                   </p>
                   {daysToCoverMonthly <= 30 && (
                     <p className="mt-1 text-[11px] text-[#166534]">
-                      Dengan simulasi di samping, biaya 1 bulan tertutup hanya
-                      dalam <strong>{daysToCoverMonthly} hari</strong>.
+                      Dengan simulasi ini, biaya 1 bulan tertutup hanya dalam{" "}
+                      <strong>{daysToCoverMonthly} hari</strong>.
                     </p>
                   )}
                 </div>
@@ -276,7 +276,7 @@ export function RoiCalculatorCard({ compact = false }: RoiCalculatorCardProps) {
           </div>
 
           {!compact && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+            <div className="flex flex-col gap-2.5 border-t border-white/10 pt-3 sm:flex-row sm:items-center sm:justify-between">
               <span className="text-[11px] text-white/70">
                 Potongan transaksi Rp 0 — uang langsung masuk ke QRIS toko Anda.
               </span>
@@ -286,7 +286,7 @@ export function RoiCalculatorCard({ compact = false }: RoiCalculatorCardProps) {
                     ? "/register?plan=PRO"
                     : "/register?plan=BULANAN"
                 }
-                className="btn-action inline-flex h-9 items-center rounded-lg bg-[#d9381e] px-4 text-xs font-medium text-white hover:bg-[#be2e17]"
+                className="btn-action inline-flex h-10 w-full shrink-0 items-center justify-center rounded-lg bg-[#d9381e] px-4 text-xs font-medium text-white hover:bg-[#be2e17] sm:h-9 sm:w-auto"
               >
                 Coba Gratis di Toko Saya →
               </Link>

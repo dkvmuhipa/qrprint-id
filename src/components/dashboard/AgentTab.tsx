@@ -225,7 +225,7 @@ export function AgentTab({
               <button
                 type="button"
                 onClick={onDownloadEnv}
-                className="btn-action inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#171717]/15 bg-white px-3 text-xs font-medium text-[#171717] hover:bg-[#f4f4f5]"
+                className="btn-action inline-flex h-9 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#171717]/15 bg-white px-3 text-xs font-medium text-[#171717] hover:bg-[#f4f4f5] sm:w-auto"
               >
                 <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
                 <span>Unduh .env Siap Pakai</span>
@@ -233,13 +233,15 @@ export function AgentTab({
             </div>
 
             {/* CLI Commands */}
-            <div className="space-y-3">
-              <div>
+            <div className="min-w-0 space-y-3">
+              <div className="min-w-0">
                 <p className="mb-1.5 text-xs font-medium text-[#171717]">
                   1. Uji simulasi tanpa kertas (<code>--dry-run</code>)
                 </p>
-                <div className="flex items-center justify-between gap-2 rounded-lg bg-[#141415] p-3 text-xs text-[#ededed]">
-                  <code className="font-mono-num overflow-x-auto">{dryRunCmd}</code>
+                <div className="flex min-w-0 items-center justify-between gap-2 overflow-hidden rounded-lg bg-[#141415] p-3 text-xs text-[#ededed]">
+                  <code className="font-mono-num min-w-0 flex-1 overflow-x-auto whitespace-nowrap">
+                    {dryRunCmd}
+                  </code>
                   <button
                     type="button"
                     onClick={() => onCopy(dryRunCmd, "dry")}
@@ -250,12 +252,14 @@ export function AgentTab({
                 </div>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <p className="mb-1.5 text-xs font-medium text-[#171717]">
                   2. Jalankan manual lewat terminal (<code>--live</code>)
                 </p>
-                <div className="flex items-center justify-between gap-2 rounded-lg bg-[#141415] p-3 text-xs text-[#4cc38a]">
-                  <code className="font-mono-num overflow-x-auto">{liveCmd}</code>
+                <div className="flex min-w-0 items-center justify-between gap-2 overflow-hidden rounded-lg bg-[#141415] p-3 text-xs text-[#4cc38a]">
+                  <code className="font-mono-num min-w-0 flex-1 overflow-x-auto whitespace-nowrap">
+                    {liveCmd}
+                  </code>
                   <button
                     type="button"
                     onClick={() => onCopy(liveCmd, "live")}

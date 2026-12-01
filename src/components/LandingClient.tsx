@@ -506,7 +506,7 @@ export function LandingClient() {
           <p className="text-xs font-medium text-[#d9381e]">
             Perbandingan alur kerja kasir
           </p>
-          <h2 className="mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1f1b16]">
+          <h2 className="mt-2 text-2xl font-medium tracking-[-0.02em] text-[#1f1b16] sm:text-3xl">
             Mengapa toko fotokopi beralih ke Ngeprint
           </h2>
           <p className="mt-2 text-sm text-[#5e554a]">
@@ -563,7 +563,7 @@ export function LandingClient() {
       </section>
 
       {/* Setup 2 Minutes Guide (#setup) */}
-      <section id="setup" className="mx-auto max-w-6xl px-4 sm:px-6 pb-20">
+      <section id="setup" className="mx-auto max-w-6xl px-4 pb-14 sm:px-6 sm:pb-20">
         <RevealOnScroll>
         <div className="rounded-2xl border border-[#1f1b16]/10 bg-[#161513] p-8 text-[#efe9de] sm:p-10">
           <div className="flex flex-col justify-between gap-4 border-b border-[#efe9de]/10 pb-6 md:flex-row md:items-end">
@@ -644,13 +644,13 @@ export function LandingClient() {
       </section>
 
       {/* Pricing Plans (#harga) */}
-      <section id="harga" className="mx-auto max-w-6xl px-4 sm:px-6 pb-20">
+      <section id="harga" className="mx-auto max-w-6xl px-4 pb-14 sm:px-6 sm:pb-20">
         <RevealOnScroll>
         <div className="max-w-2xl">
           <p className="text-xs font-medium text-[#d9381e]">
             Biaya berlangganan tetap
           </p>
-          <h2 className="mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1f1b16]">
+          <h2 className="mt-2 text-2xl font-medium tracking-[-0.02em] text-[#1f1b16] sm:text-3xl">
             Pilih paket sesuai skala toko Anda
           </h2>
           <p className="mt-2 text-sm text-[#5e554a]">
@@ -844,7 +844,7 @@ export function LandingClient() {
       </section>
 
       {/* Privacy by Design (#privasi) */}
-      <section id="privasi" className="mx-auto max-w-6xl px-4 sm:px-6 pb-20">
+      <section id="privasi" className="mx-auto max-w-6xl px-4 pb-14 sm:px-6 sm:pb-20">
         <RevealOnScroll>
         <div className="rounded-2xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-8 sm:p-10">
           <div className="grid items-center gap-8 lg:grid-cols-12">
@@ -984,7 +984,7 @@ export function LandingClient() {
       </section>
 
       {/* Subscribed Partner Directory (#mitra) */}
-      <section id="mitra" className="mx-auto max-w-6xl px-4 sm:px-6 pb-20">
+      <section id="mitra" className="mx-auto max-w-6xl px-4 pb-14 sm:px-6 sm:pb-20">
         <RevealOnScroll>
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="max-w-2xl">
@@ -1212,7 +1212,7 @@ export function LandingClient() {
       </section>
 
       {/* FAQ Section (#faq) */}
-      <section id="faq" className="mx-auto max-w-6xl px-4 sm:px-6 pb-20">
+      <section id="faq" className="mx-auto max-w-6xl px-4 pb-14 sm:px-6 sm:pb-20">
         <RevealOnScroll>
         <div className="max-w-2xl">
           <p className="text-xs font-medium text-[#d9381e]">
@@ -1260,7 +1260,7 @@ export function LandingClient() {
 
       {/* Footer */}
       <footer className="border-t border-[#1f1b16]/8 bg-[#fdfbf7] py-12">
-        <div className="mx-auto grid max-w-6xl gap-8 px-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
           <div>
             <button
               type="button"

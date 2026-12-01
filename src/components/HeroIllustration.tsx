@@ -217,7 +217,7 @@ export function HeroIllustration() {
               </div>
 
               {/* Paper specs table */}
-              <div className="grid grid-cols-3 gap-2 rounded-lg bg-[#f7f4ee] p-2.5 text-[11px] sm:text-xs">
+              <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-[#f7f4ee] p-2 text-[10px] sm:gap-2 sm:p-2.5 sm:text-xs">
                 <div className="min-w-0">
                   <p className="text-[#7b7266]">Kertas</p>
                   <p className="font-mono-num mt-0.5 truncate font-medium text-[#1f1b16]">
@@ -326,7 +326,7 @@ export function HeroIllustration() {
         {/* Interactive Step Switcher Pills */}
         <div
           style={{ transform: "translateZ(20px)" }}
-          className="relative mt-3.5 grid grid-cols-4 gap-1.5 border-t border-[#1f1b16]/8 pt-3"
+          className="relative mt-3.5 grid grid-cols-2 gap-1.5 border-t border-[#1f1b16]/8 pt-3 min-[420px]:grid-cols-4"
         >
           {SIM_STEPS.map((item) => {
             const active = step === item.id;
@@ -335,7 +335,7 @@ export function HeroIllustration() {
                 key={item.id}
                 type="button"
                 onClick={() => selectStep(item.id)}
-                className={`cursor-pointer rounded-md px-1.5 py-1.5 text-center font-mono-num text-[10px] font-medium transition-colors sm:text-[11px] ${
+                className={`min-h-[34px] cursor-pointer rounded-md px-2 py-1.5 text-center font-mono-num text-[11px] font-medium transition-colors ${
                   active
                     ? "bg-[#1f1b16] text-[#fdfbf7]"
                     : "bg-[#f7f4ee] text-[#5e554a] hover:bg-[#efe9df] hover:text-[#1f1b16]"

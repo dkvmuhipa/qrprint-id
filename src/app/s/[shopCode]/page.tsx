@@ -1046,22 +1046,28 @@ function CustomerScanPortalContent({
               )}
             </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#1f1b16]/8 pt-3.5">
-            <div className="rounded-lg bg-[#f7f4ee] p-2.5">
-              <p className="text-[11px] text-[#7b7266]">Hitam Putih</p>
-              <p className="font-mono-num mt-0.5 text-xs font-medium text-[#1f1b16]">
+          <div className="mt-4 grid grid-cols-3 gap-1.5 border-t border-[#1f1b16]/8 pt-3.5 sm:gap-2">
+            <div className="min-w-0 rounded-lg bg-[#f7f4ee] p-2 sm:p-2.5">
+              <p className="truncate text-[10px] text-[#7b7266] sm:text-[11px]">
+                Hitam Putih
+              </p>
+              <p className="font-mono-num mt-0.5 truncate text-[11px] font-medium text-[#1f1b16] sm:text-xs">
                 {formatRupiah(shop.bwPrice)}/lbr
               </p>
             </div>
-            <div className="rounded-lg bg-[#f7f4ee] p-2.5">
-              <p className="text-[11px] text-[#7b7266]">Warna</p>
-              <p className="font-mono-num mt-0.5 text-xs font-medium text-[#1f1b16]">
+            <div className="min-w-0 rounded-lg bg-[#f7f4ee] p-2 sm:p-2.5">
+              <p className="truncate text-[10px] text-[#7b7266] sm:text-[11px]">
+                Warna
+              </p>
+              <p className="font-mono-num mt-0.5 truncate text-[11px] font-medium text-[#1f1b16] sm:text-xs">
                 {formatRupiah(shop.colorPrice)}/lbr
               </p>
             </div>
-            <div className="rounded-lg bg-[#f7f4ee] p-2.5">
-              <p className="text-[11px] text-[#7b7266]">Foto 4×6</p>
-              <p className="font-mono-num mt-0.5 text-xs font-medium text-[#1f1b16]">
+            <div className="min-w-0 rounded-lg bg-[#f7f4ee] p-2 sm:p-2.5">
+              <p className="truncate text-[10px] text-[#7b7266] sm:text-[11px]">
+                Foto 4×6
+              </p>
+              <p className="font-mono-num mt-0.5 truncate text-[11px] font-medium text-[#1f1b16] sm:text-xs">
                 {formatRupiah(shop.photoPrice)}/lbr
               </p>
             </div>
@@ -2598,14 +2604,14 @@ function CustomerScanPortalContent({
             </div>
 
             {/* Sticky Price Summary & Submit — Fixed cleanly at bottom with safe-area inset */}
-            <div className="fixed right-0 bottom-0 left-0 z-30 border-t border-[#1f1b16]/15 bg-[#161513]/98 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-[#efe9de] backdrop-blur-sm">
-              <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-mono-num text-xs whitespace-nowrap text-[#aaa398]">
+            <div className="fixed right-0 bottom-0 left-0 z-30 border-t border-[#1f1b16]/15 bg-[#161513]/98 px-3.5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-[#efe9de] backdrop-blur-sm sm:px-4">
+              <div className="mx-auto flex max-w-xl items-center justify-between gap-2.5 sm:gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono-num truncate text-[11px] text-[#aaa398] sm:text-xs">
                     Total ({priceCalc.effectivePages} hal × {copies}
                     {priceCalc.bindingTotal > 0 ? ` + Jilid` : ""})
                   </p>
-                  <p className="font-mono-num mt-0.5 text-lg font-medium text-[#efe9de] sm:text-xl">
+                  <p className="font-mono-num mt-0.5 truncate text-base font-semibold text-[#efe9de] sm:text-xl">
                     {paymentMethod === "QUOTA_PIN"
                       ? "Rp 0 (PIN Kuota)"
                       : formatRupiah(priceCalc.totalPrice)}
@@ -2621,7 +2627,7 @@ function CustomerScanPortalContent({
                       quotaPinCode.trim().length < 4)
                   }
                   type="submit"
-                  className="btn-action h-11 shrink-0 cursor-pointer rounded-lg bg-[#d9381e] px-4 text-xs font-medium text-white hover:bg-[#be2e17] disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-sm"
+                  className="btn-action h-11 shrink-0 cursor-pointer rounded-lg bg-[#d9381e] px-3.5 text-xs font-medium text-white hover:bg-[#be2e17] disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-sm"
                 >
                   {shop.isShopOpen === false
                     ? "Toko sedang tutup"
