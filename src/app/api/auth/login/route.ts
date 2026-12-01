@@ -42,7 +42,7 @@ export async function POST(req: Request) {
 
     if (!shop) {
       return NextResponse.json(
-        { error: "Kode toko atau email tidak ditemukan." },
+        { error: "Kode toko/email atau kata sandi salah." },
         { status: 401 }
       );
     }
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
     const valid = await bcrypt.compare(password, shop.passwordHash);
     if (!valid) {
       return NextResponse.json(
-        { error: "Kata sandi salah. Silakan coba lagi." },
+        { error: "Kode toko/email atau kata sandi salah." },
         { status: 401 }
       );
     }

@@ -47,16 +47,53 @@ export async function resolveMapsUrlCoordinates(
   }
 
   try {
-    const res = await fetch(parsed.toString(), {
-      method: "GET",
-      redirect: "follow",
-      signal: AbortSignal.timeout(5000),
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; NgeprintBot/1.0)",
-      },
-    });
+    let currentUrl = parsed.toString();
+    let res: Response | null = null;
 
-    const finalUrl = res.url || trimmed;
+    // Follow at most 5 redirects manually, validating every hop against ALLOWED_MAPS_HOSTS (SSRF protection)
+    for (let hop = 0; hop < 5; hop++) {
+      res = await fetch(currentUrl, {
+        method: "GET",
+        redirect: "manual",
+        signal: AbortSignal.timeout(5000),
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; NgeprintBot/1.0)",
+        },
+      });
+
+      if (res.status >= 300 && res.status < 400) {
+        const location = res.headers.get("location");
+        if (!location) return null;
+        let nextParsed: URL;
+        try {
+          nextParsed = new URL(location, currentUrl);
+        } catch {
+          return null;
+        }
+        if (
+          (nextParsed.protocol !== "https:" && nextParsed.protocol !== "http:") ||
+          !ALLOWED_MAPS_HOSTS.has(nextParsed.hostname.toLowerCase())
+        ) {
+          return null;
+        }
+        currentUrl = nextParsed.toString();
+        const fromRedirectUrl = extractCoordsFromText(currentUrl);
+        if (fromRedirectUrl) {
+          return {
+            latitude: fromRedirectUrl.lat,
+            longitude: fromRedirectUrl.lng,
+            resolvedUrl: currentUrl,
+          };
+        }
+        continue;
+      }
+
+      break;
+    }
+
+    if (!res) return null;
+
+    const finalUrl = res.url || currentUrl;
     const fromFinalUrl = extractCoordsFromText(finalUrl);
     if (fromFinalUrl) {
       return {

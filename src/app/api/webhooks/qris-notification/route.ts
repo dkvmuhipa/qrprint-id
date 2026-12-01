@@ -1,5 +1,7 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
 import {
   expireStalePendingJobs,
   PENDING_JOB_EXPIRE_MINUTES,
@@ -14,6 +16,12 @@ import {
   escapeTelegramHtml,
   sendFounderAlert,
 } from "@/lib/founder-alert";
+
+function safeEqualSecret(a: string, b: string): boolean {
+  const hashA = crypto.createHash("sha256").update(a, "utf8").digest();
+  const hashB = crypto.createHash("sha256").update(b, "utf8").digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
 
 /**
  * Ekstrak nominal Rupiah dari teks notifikasi Android (GoPay Merchant, GoBiz, DANA Bisnis, OVO, BRI, BCA, dll).
@@ -62,6 +70,16 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const rl = checkRateLimit("qris_webhook", req, 60, 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        {
+          error: `Terlalu banyak notifikasi dalam waktu singkat. Coba lagi dalam ${rl.retryAfterSec} detik.`,
+        },
+        { status: 429 }
+      );
+    }
+
     const url = new URL(req.url);
     const agentKey =
       req.headers.get("x-agent-key") ||
@@ -119,7 +137,7 @@ export async function POST(req: Request) {
 
     // MODE 1: PLATFORM SAAS LISTENER (Auto-approve SubscriptionInvoices when Gellona QRIS receives payment)
     const platformListenerKey = (process.env.PLATFORM_LISTENER_KEY || "").trim();
-    if (platformListenerKey && agentKey === platformListenerKey) {
+    if (platformListenerKey && safeEqualSecret(agentKey, platformListenerKey)) {
       if (candidateAmounts.length === 0) {
         return NextResponse.json(
           {
@@ -163,16 +181,29 @@ export async function POST(req: Request) {
         matchingInvoice.shop
       );
 
-      await prisma.$transaction([
-        prisma.subscriptionInvoice.update({
-          where: { id: matchingInvoice.id },
+      // Atomic conditional claim prevents double-fulfillment on concurrent duplicate notifications
+      const claimed = await prisma.$transaction(async (tx) => {
+        const claim = await tx.subscriptionInvoice.updateMany({
+          where: { id: matchingInvoice.id, status: "PENDING" },
           data: { status: "PAID", paidAt: new Date() },
-        }),
-        prisma.shop.update({
-          where: { id: matchingInvoice.shopId },
+        });
+        if (claim.count !== 1) return false;
+        await tx.shop.update({
+          where: { id: matchingInvoice.shopId! },
           data: fulfillment.data,
-        }),
-      ]);
+        });
+        return true;
+      });
+
+      if (!claimed) {
+        return NextResponse.json({
+          ok: true,
+          matched: false,
+          mode: "PLATFORM_SAAS",
+          detectedAmount,
+          message: "Tagihan sudah diproses sebelumnya.",
+        });
+      }
 
       await rewardReferrerIfEligible(
         matchingInvoice.shopId,
@@ -272,8 +303,12 @@ export async function POST(req: Request) {
 
     const detectedAmount = matchingJob.totalPrice;
 
-    const updated = await prisma.printJob.update({
-      where: { id: matchingJob.id },
+    const claim = await prisma.printJob.updateMany({
+      where: {
+        id: matchingJob.id,
+        paymentStatus: "PENDING",
+        printStatus: "WAITING_PAYMENT",
+      },
       data: {
         paymentStatus: "PAID",
         printStatus: matchingJob.holdUntilArrival
@@ -282,13 +317,22 @@ export async function POST(req: Request) {
       },
     });
 
+    if (claim.count !== 1) {
+      return NextResponse.json({
+        ok: true,
+        matched: false,
+        detectedAmount,
+        message: "Antrean sudah diproses sebelumnya.",
+      });
+    }
+
     return NextResponse.json({
       ok: true,
       matched: true,
       detectedAmount,
-      jobCode: updated.jobCode,
-      fileName: updated.fileName,
-      message: `Antrean ${updated.jobCode} (${updated.fileName}) otomatis LUNAS & masuk antrean printer.`,
+      jobCode: matchingJob.jobCode,
+      fileName: matchingJob.fileName,
+      message: `Antrean ${matchingJob.jobCode} (${matchingJob.fileName}) otomatis LUNAS & masuk antrean printer.`,
     });
   } catch (err) {
     console.error("QRIS Notification Webhook error:", err);
