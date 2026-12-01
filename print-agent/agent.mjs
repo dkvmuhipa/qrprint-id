@@ -290,8 +290,135 @@ async function sendToWindowsPrinter(
 }
 
 /**
+ * Memeriksa status fisik printer di Windows via WMI (`Win32_Printer`)
+ * agar dokumen tidak dikirim ke printer yang sedang mati/offline/error.
+ */
+async function checkWindowsPrinterReady(printerName) {
+  if (process.platform !== "win32") {
+    return { ok: true, printerName: printerName || "Default Printer" };
+  }
+  try {
+    const escapedPrinter = String(printerName || "").replace(/'/g, "''");
+    const filterExpr = escapedPrinter
+      ? `Where-Object { $_.Name -eq '${escapedPrinter}' }`
+      : `Where-Object { $_.Default -eq $true }`;
+    const psCmd = `$p = Get-CimInstance Win32_Printer | ${filterExpr} | Select-Object -First 1 Name, WorkOffline, PrinterStatus, ExtendedPrinterStatus, DetectedErrorState, PrinterState; if ($p) { $p | ConvertTo-Json -Compress }`;
+    const { stdout } = await execFileAsync(
+      "powershell.exe",
+      ["-NoProfile", "-Command", psCmd],
+      { timeout: 6000, windowsHide: true }
+    );
+    const raw = String(stdout || "").trim();
+    if (!raw) {
+      return { ok: true, printerName: printerName || "Default Printer" };
+    }
+    const info = JSON.parse(raw);
+    const resolvedName = info.Name || printerName || "Default Printer";
+    const workOffline = Boolean(info.WorkOffline);
+    const printerStatus = Number(info.PrinterStatus || 0);
+    const extStatus = Number(info.ExtendedPrinterStatus || 0);
+    const errState = Number(info.DetectedErrorState || 0);
+    const stateFlags = Number(info.PrinterState || 0);
+
+    if (
+      workOffline ||
+      printerStatus === 7 ||
+      extStatus === 7 ||
+      errState === 9 ||
+      (stateFlags & 0x80) !== 0
+    ) {
+      return {
+        ok: false,
+        printerName: resolvedName,
+        reason: `Printer "${resolvedName}" dalam kondisi MATI / Offline. Nyalakan printer lalu klik Ulangi Cetak.`,
+      };
+    }
+    if (extStatus === 11 || (stateFlags & 0x1000) !== 0) {
+      return {
+        ok: false,
+        printerName: resolvedName,
+        reason: `Printer "${resolvedName}" tidak tersedia / kabel USB terputus.`,
+      };
+    }
+    if (errState === 4 || (stateFlags & 0x20) !== 0) {
+      return {
+        ok: false,
+        printerName: resolvedName,
+        reason: `Kertas pada printer "${resolvedName}" habis (Paper Out).`,
+      };
+    }
+    if (errState === 8 || (stateFlags & 0x10) !== 0) {
+      return {
+        ok: false,
+        printerName: resolvedName,
+        reason: `Kertas macet (Paper Jam) pada printer "${resolvedName}".`,
+      };
+    }
+    if (errState === 6 || (stateFlags & 0x40000) !== 0) {
+      return {
+        ok: false,
+        printerName: resolvedName,
+        reason: `Tinta/toner pada printer "${resolvedName}" habis.`,
+      };
+    }
+    if (errState === 7 || (stateFlags & 0x400000) !== 0) {
+      return {
+        ok: false,
+        printerName: resolvedName,
+        reason: `Penutup printer "${resolvedName}" terbuka (Door Open).`,
+      };
+    }
+    if (extStatus === 15 || (stateFlags & 0x1) !== 0) {
+      return {
+        ok: false,
+        printerName: resolvedName,
+        reason: `Antrean printer "${resolvedName}" sedang dijeda (Paused).`,
+      };
+    }
+    if (
+      extStatus === 10 ||
+      errState === 10 ||
+      (stateFlags & 0x2) !== 0 ||
+      (stateFlags & 0x100000) !== 0
+    ) {
+      return {
+        ok: false,
+        printerName: resolvedName,
+        reason: `Printer "${resolvedName}" mengalami error / butuh perhatian operator.`,
+      };
+    }
+
+    return { ok: true, printerName: resolvedName };
+  } catch {
+    // Jika WMI tidak tersedia, lanjutkan dan andalkan pemantauan spooler
+    return { ok: true, printerName: printerName || "Default Printer" };
+  }
+}
+
+async function cancelWindowsSpoolerJob(verifiedPrinter, safeToken) {
+  if (process.platform !== "win32" || !safeToken) return;
+  try {
+    const escapedPrinter = String(verifiedPrinter || "").replace(/'/g, "''");
+    const printerExpr = escapedPrinter
+      ? `'${escapedPrinter}'`
+      : "(Get-CimInstance Win32_Printer | Where-Object Default -eq $true | Select-Object -First 1 -ExpandProperty Name)";
+    const psCmd = `$p = ${printerExpr}; if ($p) { Get-PrintJob -PrinterName $p -ErrorAction SilentlyContinue | Where-Object { $_.DocumentName -like '*${safeToken}*' } | Remove-PrintJob -ErrorAction SilentlyContinue }`;
+    await execFileAsync(
+      "powershell.exe",
+      ["-NoProfile", "-Command", psCmd],
+      { timeout: 6000, windowsHide: true }
+    );
+    log(
+      `[Spooler] Antrean macet ${safeToken} dibersihkan dari Windows Print Spooler.`
+    );
+  } catch {
+    // Abaikan jika job sudah tidak ada di spooler
+  }
+}
+
+/**
  * Memantau antrean Windows Print Spooler (`Get-PrintJob`) untuk dokumen yang sedang dicetak
- * hingga printer fisik selesai memprosesnya atau melewati batas aman timeout.
+ * hingga printer fisik selesai memprosesnya, atau gagalkan jika printer offline/error/macet.
  */
 async function waitForWindowsSpooler(verifiedPrinter, docToken, job) {
   const safeToken = String(docToken || "").replace(/[^A-Za-z0-9-]/g, "");
@@ -314,8 +441,11 @@ async function waitForWindowsSpooler(verifiedPrinter, docToken, job) {
 
   let sawJob = false;
   let lastStatus = "";
+  let errorStrikes = 0;
+  let pollCount = 0;
 
   while (Date.now() - startWait <= maxWaitMs) {
+    pollCount += 1;
     let statusText = "";
     try {
       const printerExpr = escapedPrinter
@@ -339,6 +469,12 @@ async function waitForWindowsSpooler(verifiedPrinter, docToken, job) {
         );
         return { spoolerDrained: true };
       }
+      // Belum muncul atau langsung selesai — pastikan printer tidak tiba-tiba offline
+      const postCheck = await checkWindowsPrinterReady(verifiedPrinter);
+      if (!postCheck.ok) {
+        await cancelWindowsSpoolerJob(verifiedPrinter, safeToken);
+        throw new Error(postCheck.reason);
+      }
       return { spoolerDrained: false };
     }
 
@@ -350,10 +486,42 @@ async function waitForWindowsSpooler(verifiedPrinter, docToken, job) {
       );
     }
 
+    // Deteksi status spooler bermasalah (Offline / Error / PaperOut / Paused / Blocked / UserIntervention)
+    if (
+      /offline|error|paperout|paper_out|blocked|userintervention|paused/i.test(
+        statusText
+      )
+    ) {
+      errorStrikes += 1;
+      if (errorStrikes >= 2) {
+        await cancelWindowsSpoolerJob(verifiedPrinter, safeToken);
+        throw new Error(
+          `Cetak dihentikan karena printer bermasalah (Status Spooler: ${statusText}).`
+        );
+      }
+    } else {
+      errorStrikes = 0;
+    }
+
+    // Setiap 3 siklus (~7.5 dtk), verifikasi juga status fisik WMI printer saat job masih tertahan di spooler
+    if (pollCount % 3 === 0) {
+      const liveCheck = await checkWindowsPrinterReady(verifiedPrinter);
+      if (!liveCheck.ok) {
+        await cancelWindowsSpoolerJob(verifiedPrinter, safeToken);
+        throw new Error(liveCheck.reason);
+      }
+    }
+
     await new Promise((r) => setTimeout(r, 2500));
   }
 
-  return { spoolerDrained: sawJob };
+  // Timeout saat dokumen masih tersangkut di spooler -> batalkan & lapor FAILED (JANGAN lapor COMPLETED)
+  await cancelWindowsSpoolerJob(verifiedPrinter, safeToken);
+  throw new Error(
+    `Printer tidak merespons hingga batas waktu (${Math.round(
+      maxWaitMs / 1000
+    )} dtk). Periksa daya & kabel printer lalu klik Ulangi Cetak.`
+  );
 }
 
 // =========================================================================
@@ -723,6 +891,17 @@ async function main() {
           let spoolResult = { spoolerDrained: false };
 
           if (config.live && localPath) {
+            const targetPrinterName =
+              job.targetPrinter &&
+              job.targetPrinter !== "Default Printer" &&
+              Array.isArray(printers) &&
+              printers.includes(job.targetPrinter)
+                ? job.targetPrinter
+                : "";
+            const preCheck = await checkWindowsPrinterReady(targetPrinterName);
+            if (!preCheck.ok) {
+              throw new Error(preCheck.reason);
+            }
             const verifiedPrinter = await sendToWindowsPrinter(
               localPath,
               job,

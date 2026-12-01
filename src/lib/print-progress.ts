@@ -145,7 +145,8 @@ export async function finalizeDuePrintingJobs(shopId?: string): Promise<void> {
     }
   }
 
-  // Restart-safety fallback for PRINTING jobs orphaned by a server restart
+  // Safety fallback for PRINTING jobs that never received agent completion confirmation:
+  // mark FAILED (preserving the uploaded file for cashier retry) instead of falsely marking COMPLETED.
   const stalePrintingJobs = await prisma.printJob.findMany({
     where: {
       ...(shopId ? { shopId } : {}),
@@ -164,7 +165,10 @@ export async function finalizeDuePrintingJobs(shopId?: string): Promise<void> {
       estimatePhysicalPrintDurationMs(job) + 45_000
     );
     if (ageMs > maxHoldMs) {
-      await completeJobNow(job.id);
+      await prisma.printJob.update({
+        where: { id: job.id },
+        data: { printStatus: "FAILED" },
+      });
     }
   }
 }
