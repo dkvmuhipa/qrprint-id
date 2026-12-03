@@ -163,6 +163,7 @@ function CustomerScanPortalContent({
   const [customerWhatsapp, setCustomerWhatsapp] = useState("");
   const [customerNotes, setCustomerNotes] = useState("");
   const [colorMode, setColorMode] = useState<"BW" | "COLOR" | "AUTO">("BW");
+  const userOverrodeColorRef = useRef(false);
   const [colorAnalysis, setColorAnalysis] = useState<{
     colorPageNumbers: number[];
     bwPageNumbers: number[];
@@ -589,9 +590,11 @@ function CustomerScanPortalContent({
     }
   }
 
-  // Analyze color vs B&W pages automatically when customer selects AUTO mode
+  // Analyze color vs B&W pages automatically immediately when customer uploads files
   useEffect(() => {
-    if (colorMode !== "AUTO" || selectedFiles.length === 0) {
+    if (selectedFiles.length === 0) {
+      setColorAnalysis(null);
+      userOverrodeColorRef.current = false;
       return;
     }
     let cancelled = false;
@@ -641,6 +644,15 @@ function CustomerScanPortalContent({
             bwPageNumbers: allBwPages,
             totalPages: Math.max(1, pageOffset),
           });
+          if (!userOverrodeColorRef.current) {
+            if (allColorPages.length === 0) {
+              setColorMode("BW");
+            } else if (allBwPages.length === 0) {
+              setColorMode("COLOR");
+            } else {
+              setColorMode("AUTO");
+            }
+          }
         }
       } catch {
         if (!cancelled) setColorAnalysis(null);
@@ -652,7 +664,7 @@ function CustomerScanPortalContent({
     return () => {
       cancelled = true;
     };
-  }, [colorMode, selectedFiles]);
+  }, [selectedFiles]);
 
   const autoSplitCounts = useMemo(() => {
     if (colorMode !== "AUTO" || !colorAnalysis) return null;
@@ -874,6 +886,8 @@ function CustomerScanPortalContent({
     setBindingType("NONE");
     setCustomerNotes("");
     setColorAnalysis(null);
+    setColorMode("BW");
+    userOverrodeColorRef.current = false;
     closeFilePreview();
     setSubmitError(null);
   }
@@ -2024,7 +2038,10 @@ function CustomerScanPortalContent({
                   <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
                     <button
                       type="button"
-                      onClick={() => setColorMode("BW")}
+                      onClick={() => {
+                        userOverrodeColorRef.current = true;
+                        setColorMode("BW");
+                      }}
                       className={`flex cursor-pointer flex-col items-start rounded-xl border p-2.5 text-left transition-colors ${
                         colorMode === "BW"
                           ? "border-2 border-[#1f1b16] bg-white"
@@ -2044,7 +2061,10 @@ function CustomerScanPortalContent({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setColorMode("COLOR")}
+                      onClick={() => {
+                        userOverrodeColorRef.current = true;
+                        setColorMode("COLOR");
+                      }}
                       className={`flex cursor-pointer flex-col items-start rounded-xl border p-2.5 text-left transition-colors ${
                         colorMode === "COLOR"
                           ? "border-2 border-[#d9381e] bg-white"
@@ -2064,7 +2084,10 @@ function CustomerScanPortalContent({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setColorMode("AUTO")}
+                      onClick={() => {
+                        userOverrodeColorRef.current = true;
+                        setColorMode("AUTO");
+                      }}
                       className={`flex cursor-pointer flex-col items-start rounded-xl border p-2.5 text-left transition-colors ${
                         colorMode === "AUTO"
                           ? "border-2 border-[#16a34a] bg-white"
@@ -2088,6 +2111,31 @@ function CustomerScanPortalContent({
                       </p>
                     </button>
                   </div>
+
+                  {selectedFiles.length > 0 && analyzingColor && colorMode !== "AUTO" && (
+                    <div className="flex items-center gap-1.5 rounded-lg border border-[#16a34a]/25 bg-[#16a34a]/8 px-3 py-2 text-[11px] text-[#15803d]">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.6} />
+                      <span>Mendeteksi halaman hitam-putih &amp; warna otomatis...</span>
+                    </div>
+                  )}
+
+                  {selectedFiles.length > 0 && !analyzingColor && colorAnalysis && colorMode !== "AUTO" && (
+                    <div className="rounded-lg border border-[#1f1b16]/10 bg-[#f7f4ee]/80 px-3 py-2 text-[11px] text-[#5e554a]">
+                      {colorAnalysis.colorPageNumbers.length === 0 ? (
+                        <span>
+                          Terdeteksi otomatis: <strong className="text-[#1f1b16]">Semua halaman Hitam Putih</strong>.
+                        </span>
+                      ) : colorAnalysis.bwPageNumbers.length === 0 ? (
+                        <span>
+                          Terdeteksi otomatis: <strong className="text-[#1f1b16]">Semua halaman Berwarna</strong> (pilih Hitam Putih jika ingin cetak hemat).
+                        </span>
+                      ) : (
+                        <span>
+                          Terdeteksi <strong className="text-[#1f1b16]">{colorAnalysis.bwPageNumbers.length} hal HP + {colorAnalysis.colorPageNumbers.length} hal Warna</strong>. Gunakan mode <strong>Otomatis</strong> untuk tarif paling hemat.
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   {colorMode === "AUTO" && (
                     <div className="rounded-lg border border-[#16a34a]/25 bg-[#16a34a]/8 px-3 py-2 text-[11px] text-[#1f1b16]">
