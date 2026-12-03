@@ -712,6 +712,57 @@ export async function PATCH(req: Request) {
       });
     }
 
+    // 13d. Reset Platform Finance (SaaS Invoices & optionally all Shop PrintJobs)
+    if (action === "RESET_PLATFORM_FINANCE") {
+      const scope = String(body.scope || "INVOICES").toUpperCase();
+
+      if (scope === "ALL") {
+        const jobsWithFiles = await prisma.printJob.findMany({
+          where: { storedFilePath: { not: null } },
+          select: { storedFilePath: true },
+        });
+        for (const j of jobsWithFiles) {
+          if (j.storedFilePath) {
+            await deleteUploadedFile(j.storedFilePath).catch(() => {});
+          }
+        }
+
+        const [delInv, delJobs] = await Promise.all([
+          prisma.subscriptionInvoice.deleteMany({}),
+          prisma.printJob.deleteMany({}),
+          prisma.shopQuotaPin.updateMany({ data: { usedPages: 0 } }),
+        ]);
+
+        await recordAdminAudit({
+          adminEmail: admin.email,
+          action: "RESET_PLATFORM_FINANCE",
+          target: "Platform Finance (ALL)",
+          details: `Reset ${delInv.count} invoice SaaS + ${delJobs.count} transaksi cetak semua toko & pemakaian PIN kuota ke 0`,
+        });
+
+        return NextResponse.json({
+          ok: true,
+          deletedInvoicesCount: delInv.count,
+          deletedJobsCount: delJobs.count,
+          message: `Berhasil mereset ${delInv.count} invoice SaaS dan ${delJobs.count} transaksi cetak semua toko. Seluruh angka keuangan platform kini Rp 0.`,
+        });
+      }
+
+      const delInv = await prisma.subscriptionInvoice.deleteMany({});
+      await recordAdminAudit({
+        adminEmail: admin.email,
+        action: "RESET_PLATFORM_FINANCE",
+        target: "Platform Finance (Invoices)",
+        details: `Reset ${delInv.count} invoice langganan SaaS ke 0`,
+      });
+
+      return NextResponse.json({
+        ok: true,
+        deletedInvoicesCount: delInv.count,
+        message: `Berhasil mereset ${delInv.count} invoice langganan SaaS. Pendapatan SaaS kini Rp 0 (akun & paket toko tetap aman).`,
+      });
+    }
+
     // 14. Adjust Extra Printer Slots Add-On (+Rp 20.000/bln per slot)
     if (action === "SET_EXTRA_PRINTER_SLOTS" && shopId) {
       const shop = await prisma.shop.findUnique({ where: { id: shopId } });

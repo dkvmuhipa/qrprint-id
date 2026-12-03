@@ -22,6 +22,7 @@ interface AdminSystemTabProps {
   broadcast?: PlatformBroadcastData | null;
   busyId: string | null;
   onCleanupStale: () => void;
+  onResetFinance: (scope: "INVOICES" | "ALL") => Promise<void>;
   onSaveBroadcast: (payload: {
     active: boolean;
     level: string;
@@ -58,6 +59,7 @@ export function AdminSystemTab({
   broadcast,
   busyId,
   onCleanupStale,
+  onResetFinance,
   onSaveBroadcast,
 }: AdminSystemTabProps) {
   const [copied, setCopied] = useState<string | null>(null);
@@ -620,6 +622,71 @@ export function AdminSystemTab({
               {alertFeedback.text}
             </span>
           )}
+        </div>
+      </div>
+
+      {/* Platform Finance Reset Card (Pre-Launch / Testing Cleanup) */}
+      <div className="rounded-xl border border-[#dc2626]/20 bg-[#fff5f5]/60 p-5">
+        <div className="flex items-start gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#dc2626]/12 text-[#dc2626]">
+            <Trash2 className="h-4 w-4" strokeWidth={1.6} />
+          </div>
+          <div>
+            <h3 className="text-sm font-medium text-[#171717]">
+              Reset Data Keuangan Platform (Uji Coba / Pre-Launch)
+            </h3>
+            <p className="mt-0.5 text-xs leading-relaxed text-[#525252]">
+              Bersihkan angka omzet uji coba sebelum mulai jualan live. Akun
+              toko, pengaturan QRIS, katalog jasa, dan masa aktif paket toko{" "}
+              <strong className="text-[#171717]">tidak akan terhapus</strong>.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            disabled={busyId === "reset_finance_invoices"}
+            onClick={() => {
+              if (
+                !window.confirm(
+                  "Hapus SEMUA invoice langganan SaaS uji coba dan reset Pendapatan SaaS ke Rp 0? Akun & paket aktif toko tetap aman."
+                )
+              ) {
+                return;
+              }
+              onResetFinance("INVOICES");
+            }}
+            className="h-9 cursor-pointer rounded-lg border border-[#dc2626]/30 bg-white px-3.5 text-xs font-medium text-[#dc2626] hover:bg-[#dc2626]/10 disabled:opacity-50"
+          >
+            {busyId === "reset_finance_invoices"
+              ? "Mereset invoice..."
+              : "Reset Invoice & Pendapatan SaaS"}
+          </button>
+
+          <button
+            type="button"
+            disabled={busyId === "reset_finance_all"}
+            onClick={() => {
+              if (
+                !window.confirm(
+                  "PERHATIAN: Ini akan menghapus SEMUA invoice SaaS DAN semua transaksi cetak (GMV) di seluruh toko!"
+                )
+              ) {
+                return;
+              }
+              const typed = window.prompt(
+                'Ketik "RESET" untuk mengonfirmasi penghapusan seluruh data keuangan uji coba:'
+              );
+              if (typed !== "RESET") return;
+              onResetFinance("ALL");
+            }}
+            className="h-9 cursor-pointer rounded-lg bg-[#dc2626] px-3.5 text-xs font-medium text-white hover:bg-[#b91c1c] disabled:opacity-50"
+          >
+            {busyId === "reset_finance_all"
+              ? "Mereset semua..."
+              : "Reset Semua Keuangan (SaaS + GMV Toko)"}
+          </button>
         </div>
       </div>
     </div>

@@ -1523,6 +1523,12 @@ export default function SuperAdminPage() {
                   action: "CLEANUP_STALE_JOBS",
                 })
               }
+              onResetFinance={(scope) =>
+                runAdminAction(`reset_finance_${scope.toLowerCase()}`, {
+                  action: "RESET_PLATFORM_FINANCE",
+                  scope,
+                })
+              }
               onSaveBroadcast={(payload) =>
                 runAdminAction("save_broadcast", {
                   action: "SAVE_BROADCAST",
