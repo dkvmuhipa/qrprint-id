@@ -137,6 +137,7 @@ export interface OverviewData {
     onlineAgents: number;
     totalJobsCount: number;
     paidSaaSRevenue: number;
+    thisMonthSaaSRevenue?: number;
     pendingSaaSRevenue: number;
     totalEcosystemGmv: number;
     estimatedMrr: number;

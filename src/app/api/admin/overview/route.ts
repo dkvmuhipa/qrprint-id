@@ -220,6 +220,16 @@ export async function GET() {
     .filter((i) => i.status === "PAID")
     .reduce((acc, i) => acc + i.amount, 0);
 
+  const nowDate = new Date();
+  const monthStart = new Date(nowDate.getFullYear(), nowDate.getMonth(), 1);
+  const thisMonthSaaSRevenue = invoices
+    .filter((i) => {
+      if (i.status !== "PAID") return false;
+      const dt = new Date(i.paidAt || i.createdAt);
+      return dt >= monthStart;
+    })
+    .reduce((acc, i) => acc + i.amount, 0);
+
   const pendingSaaSRevenue = invoices
     .filter((i) => i.status === "PENDING")
     .reduce((acc, i) => acc + i.amount, 0);
@@ -354,6 +364,7 @@ export async function GET() {
       onlineAgents,
       totalJobsCount,
       paidSaaSRevenue,
+      thisMonthSaaSRevenue,
       pendingSaaSRevenue,
       totalEcosystemGmv,
       estimatedMrr,

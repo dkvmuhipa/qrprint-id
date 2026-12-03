@@ -81,7 +81,7 @@ export function AdminOverviewTab({
       {/* Top 4 Financial & SaaS KPIs */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-xl border border-[#171717]/8 bg-white p-4">
-          <p className="text-xs text-[#737373]">Pendapatan SaaS lunas</p>
+          <p className="text-xs text-[#737373]">Total pemasukan langganan</p>
           <p className="font-mono-num mt-2 text-2xl font-medium text-[#171717]">
             {formatRupiah(stats.paidSaaSRevenue)}
           </p>
@@ -91,12 +91,12 @@ export function AdminOverviewTab({
         </div>
 
         <div className="rounded-xl border border-[#171717]/8 bg-white p-4">
-          <p className="text-xs text-[#737373]">Estimasi pemasukan bulanan</p>
+          <p className="text-xs text-[#737373]">Pemasukan bulan ini</p>
           <p className="font-mono-num mt-2 text-2xl font-medium text-[#d9381e]">
-            {formatRupiah(stats.estimatedMrr)}
+            {formatRupiah(stats.thisMonthSaaSRevenue ?? 0)}
           </p>
           <p className="font-mono-num mt-1 text-xs text-[#16a34a]">
-            Konversi berbayar {stats.conversionRate}%
+            {stats.activePaidShops} dari {stats.totalShops} toko berlangganan
           </p>
         </div>
 
