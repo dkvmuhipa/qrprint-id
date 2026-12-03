@@ -81,6 +81,10 @@ model PrintJob {
   serviceUnit      String?
   quotaPinId       String?
   quotaLabel       String?
+  ratingScore      Int?
+  ratingTags       String?
+  ratingComment    String?
+  ratedAt          DateTime?
   shopId           String?
   shop             Shop?     @relation(fields: [shopId], references: [id], onDelete: SetNull)
   shopNameSnapshot String?

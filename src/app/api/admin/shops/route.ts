@@ -21,6 +21,7 @@ import { recordAdminAudit } from "@/lib/admin-audit";
 import { deleteUploadedFile } from "@/lib/storage";
 import { isValidLatLng } from "@/lib/geo";
 import { resolveMapsUrlCoordinates } from "@/lib/maps-url-resolver";
+import { escapeTelegramHtml, sendFounderAlert } from "@/lib/founder-alert";
 
 export async function POST(req: Request) {
   const admin = await getCurrentAdmin();
@@ -760,6 +761,73 @@ export async function PATCH(req: Request) {
         ok: true,
         deletedInvoicesCount: delInv.count,
         message: `Berhasil mereset ${delInv.count} invoice langganan SaaS. Pendapatan SaaS kini Rp 0 (akun & paket toko tetap aman).`,
+      });
+    }
+
+    // 13e. Send Retention Digest (shops expiring <= 7 days or already expired) to Founder Telegram
+    if (action === "SEND_RETENTION_TELEGRAM_DIGEST") {
+      const allShops = await prisma.shop.findMany({
+        where: { isTestShop: false },
+        select: {
+          name: true,
+          ownerName: true,
+          phone: true,
+          plan: true,
+          planExpiresAt: true,
+        },
+        orderBy: { planExpiresAt: "asc" },
+      });
+
+      const nowMs = Date.now();
+      const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+      const expiring = allShops.filter((s) => {
+        if (!s.planExpiresAt) return false;
+        const diff = new Date(s.planExpiresAt).getTime() - nowMs;
+        return diff <= sevenDaysMs;
+      });
+
+      if (expiring.length === 0) {
+        return NextResponse.json({
+          ok: true,
+          count: 0,
+          message:
+            "Semua mitra non-testing masih memiliki masa aktif lebih dari 7 hari.",
+        });
+      }
+
+      const lines = expiring.slice(0, 15).map((s) => {
+        const expMs = new Date(s.planExpiresAt as Date).getTime();
+        const daysLeft = Math.ceil((expMs - nowMs) / (24 * 60 * 60 * 1000));
+        const statusStr =
+          daysLeft <= 0 ? "KEDALUWARSA" : `sisa ${daysLeft} hari`;
+        return `• <b>${escapeTelegramHtml(s.name)}</b> (${escapeTelegramHtml(
+          s.plan
+        )}) — ${statusStr} · WA: ${escapeTelegramHtml(s.phone)}`;
+      });
+
+      await sendFounderAlert(
+        [
+          `⚠️ <b>Radar Retensi Mitra (${expiring.length} toko)</b>`,
+          ...lines,
+          expiring.length > 15
+            ? `<i>...dan ${expiring.length - 15} toko lainnya di /admin</i>`
+            : "",
+        ]
+          .filter(Boolean)
+          .join("\n")
+      );
+
+      await recordAdminAudit({
+        adminEmail: admin.email,
+        action: "SEND_RETENTION_TELEGRAM_DIGEST",
+        target: "Telegram Founder",
+        details: `Kirim ringkasan ${expiring.length} toko mendekati/lewat masa aktif`,
+      });
+
+      return NextResponse.json({
+        ok: true,
+        count: expiring.length,
+        message: `Ringkasan ${expiring.length} mitra (≤ 7 hari / kedaluwarsa) dikirim ke Telegram Founder.`,
       });
     }
 

@@ -41,6 +41,8 @@ interface PublicPartnerItem {
   plan: string;
   isTestShop?: boolean;
   isFeaturedPartner?: boolean;
+  ratingAvg?: number | null;
+  ratingCount?: number;
   bwPrice: number;
   colorPrice: number;
   isAgentOnline: boolean;
@@ -650,6 +652,11 @@ export function MitraDirectoryClient() {
                           {p.isFeaturedPartner && (
                             <span className="inline-flex items-center gap-0.5 rounded border border-amber-300/80 bg-amber-50 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-amber-800">
                               ★ Unggulan
+                            </span>
+                          )}
+                          {(p.ratingCount || 0) > 0 && p.ratingAvg && (
+                            <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/12 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-amber-800">
+                              ★ {p.ratingAvg.toFixed(1)} ({p.ratingCount})
                             </span>
                           )}
                         </div>

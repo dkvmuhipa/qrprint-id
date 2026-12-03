@@ -27,6 +27,7 @@ export async function GET(request: Request) {
         ],
       },
       select: {
+        id: true,
         shopCode: true,
         name: true,
         address: true,
@@ -55,12 +56,34 @@ export async function GET(request: Request) {
     });
 
     const nowMs = Date.now();
-    const activePartners = shops
-      .filter(
-        (s) =>
-          !s.planExpiresAt || new Date(s.planExpiresAt).getTime() > nowMs
-      )
+    const eligibleShops = shops.filter(
+      (s) => !s.planExpiresAt || new Date(s.planExpiresAt).getTime() > nowMs
+    );
+    const shopIds = eligibleShops.map((s) => s.id);
+    const ratingRows =
+      shopIds.length > 0
+        ? await prisma.printJob.groupBy({
+            by: ["shopId"],
+            where: {
+              shopId: { in: shopIds },
+              ratingScore: { not: null },
+            },
+            _avg: { ratingScore: true },
+            _count: { ratingScore: true },
+          })
+        : [];
+    const ratingMap = new Map<string, { avg: number; count: number }>();
+    for (const row of ratingRows) {
+      if (!row.shopId || row._avg.ratingScore == null) continue;
+      ratingMap.set(row.shopId, {
+        avg: Number(row._avg.ratingScore.toFixed(1)),
+        count: row._count.ratingScore,
+      });
+    }
+
+    const activePartners = eligibleShops
       .map((s) => {
+        const ratingInfo = ratingMap.get(s.id);
         const isAgentOnline = s.agentLastSeen
           ? nowMs - new Date(s.agentLastSeen).getTime() < 20_000
           : false;
@@ -91,6 +114,8 @@ export async function GET(request: Request) {
           isAgentOnline,
           isShopOpen: openStatus.isOpen,
           scheduleLabel: openStatus.scheduleLabel,
+          ratingAvg: ratingInfo?.avg ?? null,
+          ratingCount: ratingInfo?.count ?? 0,
           _rank: PLAN_RANK[s.plan] || 0,
           _createdMs: new Date(s.createdAt).getTime(),
         };

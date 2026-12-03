@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Award, MessageCircle, Printer } from "lucide-react";
+import { AlertTriangle, Award, MessageCircle, Printer, Send } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
 import type {
   AdminInvoiceRow,
@@ -127,7 +127,7 @@ export function AdminOverviewTab({
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-sm font-medium text-[#171717]">
-                Tren pendapatan SaaS &amp; volume cetak (7 hari terakhir)
+                Tren pemasukan langganan &amp; volume cetak (7 hari terakhir)
               </h2>
               <p className="mt-0.5 text-xs text-[#737373]">
                 Perbandingan tagihan langganan lunas dan jumlah antrean cetak
@@ -236,13 +236,34 @@ export function AdminOverviewTab({
                 Radar retensi (≤ 7 hari / kedaluwarsa · {retentionAlerts.length})
               </h3>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigateTab("shops")}
-              className="cursor-pointer text-xs font-medium text-[#d9381e] hover:underline"
-            >
-              Semua toko →
-            </button>
+            <div className="flex items-center gap-2.5">
+              {retentionAlerts.length > 0 && (
+                <button
+                  type="button"
+                  disabled={busyId === "retention_digest"}
+                  onClick={() =>
+                    onRunAdminAction("retention_digest", {
+                      action: "SEND_RETENTION_TELEGRAM_DIGEST",
+                    })
+                  }
+                  className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-[#171717]/15 bg-[#fafafa] px-2 text-[11px] font-medium text-[#171717] hover:bg-[#f4f4f5] disabled:opacity-50"
+                >
+                  <Send className="h-3 w-3 text-[#d9381e]" />
+                  <span>
+                    {busyId === "retention_digest"
+                      ? "Mengirim..."
+                      : "Kirim ke Telegram"}
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onNavigateTab("shops")}
+                className="cursor-pointer text-xs font-medium text-[#d9381e] hover:underline"
+              >
+                Semua toko →
+              </button>
+            </div>
           </div>
 
           {retentionAlerts.length === 0 ? (

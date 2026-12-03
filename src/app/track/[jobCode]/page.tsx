@@ -32,6 +32,7 @@ import {
   playCustomerCompleteFeedback,
 } from "@/lib/client-print-feedback";
 import { downloadCustomerReceiptPng } from "@/lib/customer-receipt-png";
+import { CustomerRatingCard } from "@/components/CustomerRatingCard";
 
 interface TrackedJob {
   jobCode: string;
@@ -56,6 +57,9 @@ interface TrackedJob {
   printStatus: string;
   holdUntilArrival?: boolean;
   fileDeletedAt: string | null;
+  ratingScore?: number | null;
+  ratingTags?: string | null;
+  ratingComment?: string | null;
   createdAt: string;
   shopName: string;
   shopCode: string;
@@ -671,6 +675,28 @@ function TrackJobContent({
               )}
             </div>
           </div>
+
+          {job.printStatus === "COMPLETED" && (
+            <CustomerRatingCard
+              jobCode={job.jobCode}
+              shopName={job.shopName}
+              initialScore={job.ratingScore}
+              initialTags={job.ratingTags}
+              initialComment={job.ratingComment}
+              onRated={(r) =>
+                setJob((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        ratingScore: r.ratingScore,
+                        ratingTags: r.ratingTags,
+                        ratingComment: r.ratingComment,
+                      }
+                    : prev
+                )
+              }
+            />
+          )}
 
           <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
             {job.shopCode && (

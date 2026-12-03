@@ -66,6 +66,7 @@ import {
   CustomerCustomServiceForm,
   type PublicCustomService,
 } from "@/components/CustomerCustomServiceForm";
+import { CustomerRatingCard } from "@/components/CustomerRatingCard";
 
 interface PublicShop {
   shopCode: string;
@@ -134,6 +135,9 @@ interface ActiveJob {
   printStatus: string;
   holdUntilArrival?: boolean;
   fileDeletedAt: string | null;
+  ratingScore?: number | null;
+  ratingTags?: string | null;
+  ratingComment?: string | null;
   createdAt?: string;
   qrisName?: string;
 }
@@ -1799,6 +1803,28 @@ function CustomerScanPortalContent({
                     </span>
                   </span>
                 </div>
+              )}
+
+              {activeJob.printStatus === "COMPLETED" && (
+                <CustomerRatingCard
+                  jobCode={activeJob.jobCode}
+                  shopName={shop.name}
+                  initialScore={activeJob.ratingScore}
+                  initialTags={activeJob.ratingTags}
+                  initialComment={activeJob.ratingComment}
+                  onRated={(r) =>
+                    setActiveJob((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            ratingScore: r.ratingScore,
+                            ratingTags: r.ratingTags,
+                            ratingComment: r.ratingComment,
+                          }
+                        : prev
+                    )
+                  }
+                />
               )}
 
               {activeJob.paymentStatus === "PENDING" &&

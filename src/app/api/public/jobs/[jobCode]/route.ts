@@ -157,6 +157,9 @@ export async function GET(
         printStatus: job.printStatus,
         holdUntilArrival: Boolean(job.holdUntilArrival),
         fileDeletedAt: job.fileDeletedAt,
+        ratingScore: job.ratingScore ?? null,
+        ratingTags: job.ratingTags ?? null,
+        ratingComment: job.ratingComment ?? null,
         createdAt: job.createdAt,
         shopName: job.shop?.name || job.shopNameSnapshot || "Toko",
         shopCode: job.shop?.shopCode || job.shopCodeSnapshot || "",
@@ -267,6 +270,68 @@ export async function POST(
       },
     });
     return NextResponse.json({ ok: true, job: updated });
+  }
+
+  if (action === "RATE") {
+    if (job.printStatus !== "COMPLETED") {
+      return NextResponse.json(
+        { error: "Penilaian hanya bisa dikirim setelah cetakan selesai." },
+        { status: 400 }
+      );
+    }
+    if (job.ratedAt) {
+      return NextResponse.json(
+        { error: "Pesanan ini sudah pernah dinilai. Terima kasih!" },
+        { status: 400 }
+      );
+    }
+
+    const score = Math.round(Number(body.score) || 0);
+    if (score < 1 || score > 5) {
+      return NextResponse.json(
+        { error: "Pilih rating bintang antara 1 sampai 5." },
+        { status: 400 }
+      );
+    }
+
+    const ALLOWED_TAGS = new Set([
+      "Cepat",
+      "Hasil Tajam",
+      "Ramah",
+      "Harga Pas",
+      "Rapi",
+    ]);
+    const rawTags = Array.isArray(body.tags) ? body.tags : [];
+    const cleanTags = Array.from(
+      new Set(
+        rawTags
+          .map((t: unknown) => String(t || "").trim())
+          .filter((t: string) => ALLOWED_TAGS.has(t))
+      )
+    ).slice(0, 4);
+    const ratingTags = cleanTags.length > 0 ? cleanTags.join(",") : null;
+    const ratingComment =
+      String(body.comment || "")
+        .replace(/[\r\n]+/g, " ")
+        .trim()
+        .slice(0, 160) || null;
+
+    await prisma.printJob.update({
+      where: { id: job.id },
+      data: {
+        ratingScore: score,
+        ratingTags,
+        ratingComment,
+        ratedAt: new Date(),
+      },
+    });
+
+    return NextResponse.json({
+      ok: true,
+      ratingScore: score,
+      ratingTags,
+      ratingComment,
+    });
   }
 
   return NextResponse.json({ error: "Aksi tidak dikenal." }, { status: 400 });
