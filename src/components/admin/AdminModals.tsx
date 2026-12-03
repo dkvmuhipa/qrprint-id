@@ -197,7 +197,7 @@ export function ShopDetailDrawer({
               </p>
             </div>
             <div className="rounded-lg border border-[#171717]/8 bg-[#fafafa] p-3">
-              <p className="text-[#737373]">GMV toko</p>
+              <p className="text-[#737373]">Omzet cetak toko</p>
               <p className="font-mono-num mt-1 font-medium text-[#171717]">
                 {formatRupiah(selectedShop.shopGmv)}
               </p>
@@ -1102,7 +1102,7 @@ export function CreateShopModal({
                 <p className="mt-0.5 text-[11px] leading-relaxed text-purple-800/80">
                   Otomatis aktifkan paket Premium + Listener + tombol{" "}
                   <strong>Simulasi Bayar QRIS Lunas</strong> + fitur terkunci
-                  (termasuk Pas Foto Grid). Tidak masuk omzet SaaS/MRR.
+                  (termasuk Pas Foto Grid). Tidak masuk omzet langganan.
                 </p>
               </div>
             </label>

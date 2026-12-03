@@ -325,7 +325,7 @@ export default function SuperAdminPage() {
             Masuk ke panel pusat SaaS
           </h1>
           <p className="mt-1 text-xs text-[#7b7266]">
-            Kelola mitra toko, analitik MRR, persetujuan tagihan, dan monitor cetak global
+            Kelola mitra toko, analitik pemasukan, persetujuan tagihan, dan monitor cetak global
           </p>
 
           <form onSubmit={handleAdminLogin} className="mt-6 space-y-4">
@@ -707,7 +707,7 @@ export default function SuperAdminPage() {
                         "Paket",
                         "Status",
                         "Total Cetak",
-                        "GMV Cetak (Rp)",
+                        "Omzet Cetak (Rp)",
                         "Berlaku Hingga",
                       ],
                       shops.map((s) => [
@@ -991,7 +991,7 @@ export default function SuperAdminPage() {
                         <p className="mt-0.5 text-xs text-[#737373]">
                           {shop.email} · WA: {shop.phone} ·{" "}
                           <span className="font-mono-num text-[#525252]">
-                            {shop.totalJobs} job · GMV{" "}
+                            {shop.totalJobs} cetak · Omzet{" "}
                             {formatRupiah(shop.shopGmv)}
                           </span>
                         </p>
@@ -1291,7 +1291,7 @@ export default function SuperAdminPage() {
 
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="font-mono-num text-[11px] text-[#525252]">
-                    {filteredJobs.length} order · GMV{" "}
+                    {filteredJobs.length} pesanan · Omzet{" "}
                     <strong className="text-[#171717]">
                       {formatRupiah(filteredJobsPaidGmv)}
                     </strong>

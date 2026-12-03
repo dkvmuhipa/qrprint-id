@@ -96,7 +96,7 @@ export function ReceiptModal({
                   : "HP"}{" "}
                 ·{" "}
                 {receiptJob.paperSize}
-                {receiptJob.duplex ? " · Duplex" : ""}
+                {receiptJob.duplex ? " · Bolak-balik" : ""}
               </span>
             </div>
             {receiptJob.bindingType && receiptJob.bindingType !== "NONE" && (

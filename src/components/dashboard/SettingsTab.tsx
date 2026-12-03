@@ -337,7 +337,7 @@ export function SettingsTab({
             { id: "profile", label: "Profil & Lokasi" },
             { id: "pricing", label: "Tarif & Jadwal" },
             { id: "printer", label: "Printer" },
-            { id: "payment", label: "Pembayaran & Listener" },
+            { id: "payment", label: "Pembayaran & Auto-Cek QRIS" },
             { id: "extras", label: "Jasa & Sekolah" },
             { id: "security", label: "Keamanan" },
           ] as const
@@ -888,7 +888,7 @@ export function SettingsTab({
           <div className="sm:col-span-2 rounded-xl border border-[#171717]/8 bg-[#fafafa] p-4">
             <div className="mb-3">
               <p className="text-xs font-medium text-[#171717]">
-                Tarif Kertas F4 &amp; Add-on Jilid / Finishing
+                Tarif Kertas F4 &amp; Jasa Jilid / Finishing
               </p>
               <p className="mt-0.5 text-[11px] text-[#737373]">
                 Upsell otomatis di halaman pelanggan. Isi{" "}
@@ -1866,10 +1866,10 @@ export function SettingsTab({
                   className="h-10 w-full rounded-lg border border-[#171717]/12 bg-white px-3.5 text-sm outline-none focus:border-[#171717]"
                 >
                   <option value="sandbox">
-                    Sandbox (Uji coba via simulator QRIS)
+                    Mode Uji Coba / Sandbox (simulator QRIS)
                   </option>
                   <option value="prod">
-                    Production (Transaksi QRIS riil)
+                    Mode Aktif / Live (QRIS asli)
                   </option>
                 </select>
               </div>
@@ -1899,7 +1899,7 @@ export function SettingsTab({
               <div className="text-[11px] text-[#525252]">
                 Uji validitas Server Key &amp; kesesuaian mode{" "}
                 <strong>
-                  {settingsForm.midtransIsProd ? "Production" : "Sandbox"}
+                  {settingsForm.midtransIsProd ? "Aktif (Live)" : "Uji Coba (Sandbox)"}
                 </strong>{" "}
                 sebelum menerima pembayaran QRIS.
               </div>

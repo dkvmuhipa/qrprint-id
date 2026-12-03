@@ -436,7 +436,7 @@ function TrackJobContent({
                   title:
                     job.jobType === "CUSTOM_SERVICE"
                       ? "Antrean pengerjaan toko"
-                      : "Antrean Print Agent toko",
+                      : "Antrean printer toko",
                   desc:
                     job.jobType === "CUSTOM_SERVICE"
                       ? job.printStatus === "QUEUED"

@@ -1536,7 +1536,7 @@ function CustomerScanPortalContent({
                     title:
                       activeJob.jobType === "CUSTOM_SERVICE"
                         ? "Antrean pengerjaan toko"
-                        : "Antrean Print Agent toko",
+                        : "Antrean printer toko",
                     desc:
                       activeJob.jobType === "CUSTOM_SERVICE"
                         ? activeJob.printStatus === "QUEUED"
@@ -2131,7 +2131,7 @@ function CustomerScanPortalContent({
                         </span>
                       ) : (
                         <span>
-                          Terdeteksi <strong className="text-[#1f1b16]">{colorAnalysis.bwPageNumbers.length} hal HP + {colorAnalysis.colorPageNumbers.length} hal Warna</strong>. Gunakan mode <strong>Otomatis</strong> untuk tarif paling hemat.
+                          Terdeteksi <strong className="text-[#1f1b16]">{colorAnalysis.bwPageNumbers.length} hal Hitam Putih + {colorAnalysis.colorPageNumbers.length} hal Warna</strong>. Gunakan mode <strong>Otomatis</strong> untuk tarif paling hemat.
                         </span>
                       )}
                     </div>
@@ -2151,7 +2151,7 @@ function CustomerScanPortalContent({
                       ) : autoSplitCounts ? (
                         <div className="flex flex-wrap items-center justify-between gap-1">
                           <span className="font-mono-num font-medium text-[#15803d]">
-                            Terdeteksi: {autoSplitCounts.bwCount} hal HP +{" "}
+                            Terdeteksi: {autoSplitCounts.bwCount} hal Hitam Putih +{" "}
                             {autoSplitCounts.colorCount} hal Warna
                           </span>
                           {autoSplitCounts.bwCount > 0 &&
@@ -2414,7 +2414,7 @@ function CustomerScanPortalContent({
                 <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#1f1b16]/10 bg-[#f7f4ee] px-4 py-3">
                   <div>
                     <p className="text-xs font-medium text-[#1f1b16]">
-                      Cetak bolak-balik (Duplex)
+                      Cetak bolak-balik (2 sisi)
                     </p>
                     <p className="text-xs text-[#7b7266]">
                       Hemat kertas dengan potongan {shop.duplexDiscount}% (minimal 2 halaman)
@@ -2438,7 +2438,7 @@ function CustomerScanPortalContent({
                     <div className="mb-1.5 flex items-center justify-between gap-2">
                       <label className="inline-flex items-center gap-1.5 text-xs text-[#5e554a]">
                         <BookOpen className="h-3.5 w-3.5 text-[#d9381e]" strokeWidth={1.5} />
-                        <span>Add-on Jilid / Finishing (opsional)</span>
+                        <span>Tambah Jilid / Finishing (opsional)</span>
                       </label>
                       {bindingType !== "NONE" && (
                         <span className="font-mono-num text-[11px] font-medium text-[#d9381e]">

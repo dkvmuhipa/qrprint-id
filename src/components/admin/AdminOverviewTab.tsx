@@ -91,7 +91,7 @@ export function AdminOverviewTab({
         </div>
 
         <div className="rounded-xl border border-[#171717]/8 bg-white p-4">
-          <p className="text-xs text-[#737373]">Estimasi MRR aktif</p>
+          <p className="text-xs text-[#737373]">Estimasi pemasukan bulanan</p>
           <p className="font-mono-num mt-2 text-2xl font-medium text-[#d9381e]">
             {formatRupiah(stats.estimatedMrr)}
           </p>
@@ -101,7 +101,7 @@ export function AdminOverviewTab({
         </div>
 
         <div className="rounded-xl border border-[#171717]/8 bg-white p-4">
-          <p className="text-xs text-[#737373]">Total GMV cetak mitra</p>
+          <p className="text-xs text-[#737373]">Total omzet cetak mitra</p>
           <p className="font-mono-num mt-2 text-2xl font-medium text-[#171717]">
             {formatRupiah(stats.totalEcosystemGmv)}
           </p>

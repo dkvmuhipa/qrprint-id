@@ -416,10 +416,10 @@ export function BillingTab({
         <div className="mt-5 rounded-xl border border-[#171717]/8 bg-[#fafafa] p-5">
           <div>
             <h4 className="text-sm font-medium text-[#171717]">
-              Add-On Opsional — Gabungkan di Keranjang
+              Fitur Tambahan Opsional — Gabungkan di Keranjang
             </h4>
             <p className="mt-0.5 text-xs text-[#737373]">
-              Tambahkan paket dan/atau beberapa Add-On ke keranjang, lalu bayar
+              Tambahkan paket dan/atau fitur tambahan ke keranjang, lalu bayar
               sekaligus dalam 1 invoice QRIS.
             </p>
           </div>

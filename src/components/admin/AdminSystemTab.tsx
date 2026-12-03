@@ -633,7 +633,7 @@ export function AdminSystemTab({
           </div>
           <div>
             <h3 className="text-sm font-medium text-[#171717]">
-              Reset Data Keuangan Platform (Uji Coba / Pre-Launch)
+              Reset Data Keuangan Platform (Uji Coba / Sebelum Live)
             </h3>
             <p className="mt-0.5 text-xs leading-relaxed text-[#525252]">
               Bersihkan angka omzet uji coba sebelum mulai jualan live. Akun
@@ -670,7 +670,7 @@ export function AdminSystemTab({
             onClick={() => {
               if (
                 !window.confirm(
-                  "PERHATIAN: Ini akan menghapus SEMUA invoice SaaS DAN semua transaksi cetak (GMV) di seluruh toko!"
+                  "PERHATIAN: Ini akan menghapus SEMUA invoice langganan DAN semua transaksi cetak (omzet) di seluruh toko!"
                 )
               ) {
                 return;
@@ -685,7 +685,7 @@ export function AdminSystemTab({
           >
             {busyId === "reset_finance_all"
               ? "Mereset semua..."
-              : "Reset Semua Keuangan (SaaS + GMV Toko)"}
+              : "Reset Semua Keuangan (Langganan + Omzet Toko)"}
           </button>
         </div>
       </div>

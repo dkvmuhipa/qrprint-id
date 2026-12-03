@@ -42,7 +42,7 @@ const FILTER_OPTIONS: Array<{
   label: string;
   hint: string;
 }> = [
-  { id: "magic", label: "Magic Color", hint: "Hapus bayangan + warna jelas" },
+  { id: "magic", label: "Warna Cerah", hint: "Hapus bayangan + warna jelas" },
   { id: "bw", label: "Hitam Putih", hint: "Teks pekat hemat tinta" },
   { id: "gray", label: "Abu-abu", hint: "Bersih & netral" },
   { id: "original", label: "Asli", hint: "Tanpa ubah warna" },

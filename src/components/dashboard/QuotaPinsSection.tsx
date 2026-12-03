@@ -421,7 +421,7 @@ export function QuotaPinsSection() {
                             : "bg-[#171717]/8 text-[#525252]"
                         }`}
                       >
-                        {item.allowColor ? "BW & Warna" : "Khusus Hitam Putih"}
+                        {item.allowColor ? "Hitam Putih & Warna" : "Khusus Hitam Putih"}
                       </span>
                     </div>
 

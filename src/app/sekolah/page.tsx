@@ -117,7 +117,7 @@ export default function SekolahLandingPage() {
               {
                 icon: KeyRound,
                 title: "Kontrol kuota & kunci Hitam Putih per PIN",
-                desc: "Buat PIN khusus per kelas (mis. XI DKV 1: 200 lbr, BW Only) dan PIN terpisah untuk Guru (500 lbr, boleh Warna).",
+                desc: "Buat PIN khusus per kelas (mis. XI DKV 1: 200 lbr, Khusus Hitam Putih) dan PIN terpisah untuk Guru (500 lbr, boleh Warna).",
               },
               {
                 icon: ClipboardCheck,
@@ -126,7 +126,7 @@ export default function SekolahLandingPage() {
               },
               {
                 icon: Lock,
-                title: "Cetak Rahasia (Hold-to-Print) untuk soal ujian",
+                title: "Cetak Rahasia (Tahan Sampai di Depan Printer) untuk soal ujian",
                 desc: "Soal ulangan, nilai, dan surat dinas ditahan aman di server dan hanya tercetak ketika guru menekan tombol di depan printer.",
               },
             ].map((item) => {
@@ -175,7 +175,7 @@ export default function SekolahLandingPage() {
               {
                 step: "03",
                 title: "Printer Cetak & File Terhapus",
-                desc: "Print Agent di komputer lab langsung mencetak ke printer USB/jaringan, kuota terpotong otomatis, dan file dihapus permanen.",
+                desc: "Aplikasi Printer di komputer lab langsung mencetak ke printer USB/jaringan, kuota terpotong otomatis, dan file dihapus permanen.",
               },
             ].map((s) => (
               <div
