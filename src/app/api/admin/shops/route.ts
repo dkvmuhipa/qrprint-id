@@ -18,6 +18,7 @@ import {
 import { expireStalePendingJobs } from "@/lib/jobs-cleanup";
 import { rewardReferrerIfEligible } from "@/lib/referral";
 import { recordAdminAudit } from "@/lib/admin-audit";
+import { deleteUploadedFile } from "@/lib/storage";
 import { isValidLatLng } from "@/lib/geo";
 import { resolveMapsUrlCoordinates } from "@/lib/maps-url-resolver";
 
@@ -665,6 +666,49 @@ export async function PATCH(req: Request) {
         message: nextVal
           ? `Add-On Cetak Rahasia (Hold-to-Print) diaktifkan untuk ${shop.name}.`
           : `Add-On Cetak Rahasia dinonaktifkan untuk ${shop.name}.`,
+      });
+    }
+
+    // 13c. Reset Shop Test Transactions & Quota Pin Usage
+    if (action === "RESET_SHOP_TRANSACTIONS" && shopId) {
+      const shop = await prisma.shop.findUnique({ where: { id: shopId } });
+      if (!shop) {
+        return NextResponse.json(
+          { error: "Toko tidak ditemukan." },
+          { status: 404 }
+        );
+      }
+
+      const existingJobs = await prisma.printJob.findMany({
+        where: { shopId: shop.id },
+        select: { id: true, storedFilePath: true },
+      });
+
+      for (const j of existingJobs) {
+        if (j.storedFilePath) {
+          await deleteUploadedFile(j.storedFilePath).catch(() => {});
+        }
+      }
+
+      const [deleted] = await Promise.all([
+        prisma.printJob.deleteMany({ where: { shopId: shop.id } }),
+        prisma.shopQuotaPin.updateMany({
+          where: { shopId: shop.id },
+          data: { usedPages: 0 },
+        }),
+      ]);
+
+      await recordAdminAudit({
+        adminEmail: admin.email,
+        action: "RESET_SHOP_TRANSACTIONS",
+        target: `${shop.name} (/s/${shop.shopCode})`,
+        details: `Reset ${deleted.count} transaksi cetak uji coba & pemakaian PIN kuota ke 0`,
+      });
+
+      return NextResponse.json({
+        ok: true,
+        deletedJobsCount: deleted.count,
+        message: `Berhasil mereset ${deleted.count} transaksi cetak & pemakaian PIN kuota untuk ${shop.name}.`,
       });
     }
 

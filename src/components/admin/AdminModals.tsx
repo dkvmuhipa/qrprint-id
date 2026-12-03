@@ -590,6 +590,41 @@ export function ShopDetailDrawer({
               </button>
             </div>
 
+            {/* Reset Test Transactions */}
+            <div className="flex items-center justify-between gap-2 border-t border-[#171717]/8 pt-3 text-xs">
+              <div>
+                <p className="font-medium text-[#171717]">
+                  Reset Riwayat Transaksi Uji Coba
+                </p>
+                <p className="text-[11px] text-[#737373]">
+                  Hapus seluruh transaksi cetak &amp; reset pemakaian PIN kuota
+                  toko ini ke 0 sebelum go-live
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={busyId === "reset_shop_tx"}
+                onClick={() => {
+                  if (
+                    !window.confirm(
+                      `Yakin hapus SEMUA riwayat transaksi cetak dan reset pemakaian PIN kuota untuk "${selectedShop.name}"? Tindakan ini tidak dapat dibatalkan.`
+                    )
+                  ) {
+                    return;
+                  }
+                  onRunAdminAction("reset_shop_tx", {
+                    action: "RESET_SHOP_TRANSACTIONS",
+                    shopId: selectedShop.id,
+                  });
+                }}
+                className="h-8 shrink-0 cursor-pointer rounded-lg border border-[#dc2626]/30 bg-[#dc2626]/8 px-3 text-xs font-medium text-[#dc2626] hover:bg-[#dc2626]/15 disabled:opacity-50"
+              >
+                {busyId === "reset_shop_tx"
+                  ? "Mereset..."
+                  : "Reset Transaksi"}
+              </button>
+            </div>
+
             {/* City, Maps URL & Lat/Lng Coordinates */}
             <div className="space-y-2.5 border-t border-[#171717]/8 pt-3 text-xs">
               <div className="flex items-center justify-between gap-2">
