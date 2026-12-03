@@ -45,6 +45,7 @@ function isActionRequiredJob(j: PrintJobItem): boolean {
   return (
     j.paymentStatus === "PENDING" ||
     j.printStatus === "HOLD_FOR_PICKUP" ||
+    j.printStatus === "FAILED" ||
     j.jobType === "CUSTOM_SERVICE"
   );
 }
@@ -111,7 +112,8 @@ export function QueueTab({
       (j) =>
         j.printStatus === "QUEUED" ||
         j.printStatus === "PRINTING" ||
-        j.printStatus === "HOLD_FOR_PICKUP"
+        j.printStatus === "HOLD_FOR_PICKUP" ||
+        j.printStatus === "FAILED"
     ).length,
     COMPLETED: jobs.filter((j) => j.printStatus === "COMPLETED").length,
     CANCELLED: jobs.filter((j) => j.printStatus === "CANCELLED").length,
@@ -125,7 +127,8 @@ export function QueueTab({
       jobFilter === "ACTIVE" &&
       j.printStatus !== "QUEUED" &&
       j.printStatus !== "PRINTING" &&
-      j.printStatus !== "HOLD_FOR_PICKUP"
+      j.printStatus !== "HOLD_FOR_PICKUP" &&
+      j.printStatus !== "FAILED"
     )
       return false;
     if (jobFilter === "COMPLETED" && j.printStatus !== "COMPLETED")
@@ -604,7 +607,8 @@ export function QueueTab({
                             ? "text-purple-700"
                             : job.printStatus === "QUEUED"
                             ? "text-[#d9381e]"
-                            : job.printStatus === "CANCELLED"
+                            : job.printStatus === "FAILED" ||
+                              job.printStatus === "CANCELLED"
                             ? "text-[#dc2626]"
                             : "text-[#b45309]"
                         }`}
@@ -617,7 +621,8 @@ export function QueueTab({
                               ? "bg-purple-600"
                               : job.printStatus === "QUEUED"
                               ? "bg-[#d9381e]"
-                              : job.printStatus === "CANCELLED"
+                              : job.printStatus === "FAILED" ||
+                                job.printStatus === "CANCELLED"
                               ? "bg-[#dc2626]"
                               : "bg-[#b45309]"
                           }`}
@@ -630,6 +635,8 @@ export function QueueTab({
                           ? "Dalam antrean"
                           : job.printStatus === "PRINTING"
                           ? "Sedang mencetak"
+                          : job.printStatus === "FAILED"
+                          ? "Gagal dicetak (Cek printer)"
                           : job.printStatus === "COMPLETED"
                           ? "Selesai dicetak"
                           : "Dibatalkan"}
@@ -776,20 +783,30 @@ export function QueueTab({
                         </button>
                       )}
 
-                    {job.printStatus === "PRINTING" && job.storedFilePath && (
-                      <button
-                        disabled={busy}
-                        onClick={() => onJobAction(job.id, "REQUEUE")}
-                        title="Kirim ulang ke antrean Print Agent (jika kertas macet)"
-                        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#171717]/10 bg-[#fafafa] px-2.5 text-xs font-medium text-[#171717] hover:bg-[#f4f4f5] disabled:opacity-50"
-                      >
-                        <RotateCcw
-                          className="h-3.5 w-3.5 text-[#737373]"
-                          strokeWidth={1.5}
-                        />
-                        <span>Ulangi cetak</span>
-                      </button>
-                    )}
+                    {(job.printStatus === "PRINTING" ||
+                      job.printStatus === "FAILED") &&
+                      job.storedFilePath && (
+                        <button
+                          disabled={busy}
+                          onClick={() => onJobAction(job.id, "REQUEUE")}
+                          title="Kirim ulang ke antrean printer toko"
+                          className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium disabled:opacity-50 ${
+                            job.printStatus === "FAILED"
+                              ? "bg-[#d9381e] text-white hover:bg-[#be2e17]"
+                              : "border border-[#171717]/10 bg-[#fafafa] text-[#171717] hover:bg-[#f4f4f5]"
+                          }`}
+                        >
+                          <RotateCcw
+                            className={`h-3.5 w-3.5 ${
+                              job.printStatus === "FAILED"
+                                ? "text-white"
+                                : "text-[#737373]"
+                            }`}
+                            strokeWidth={1.5}
+                          />
+                          <span>Ulangi cetak</span>
+                        </button>
+                      )}
 
                     {job.paymentStatus === "PENDING" &&
                       job.printStatus !== "CANCELLED" && (
@@ -808,7 +825,8 @@ export function QueueTab({
                       )}
 
                     {(job.printStatus === "QUEUED" ||
-                      job.printStatus === "PRINTING") && (
+                      job.printStatus === "PRINTING" ||
+                      job.printStatus === "FAILED") && (
                       <button
                         disabled={busy}
                         onClick={() => onJobAction(job.id, "COMPLETE")}

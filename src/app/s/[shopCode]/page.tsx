@@ -1510,6 +1510,25 @@ function CustomerScanPortalContent({
                 </div>
               )}
 
+              {activeJob.printStatus === "FAILED" && (
+                <div className="mt-5 rounded-xl border border-[#dc2626]/25 bg-[#fef2f2] p-4 text-left">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#dc2626]" strokeWidth={1.6} />
+                    <div className="text-xs">
+                      <p className="font-semibold text-[#991b1b]">
+                        Printer toko sedang terkendala (offline / kertas habis)
+                      </p>
+                      <p className="mt-1 leading-relaxed text-[#7f1d1d]">
+                        Pesanan Anda sudah lunas dan file masih tersimpan aman.
+                        Tunjukkan kode antrean{" "}
+                        <strong className="font-mono-num">{activeJob.jobCode}</strong>{" "}
+                        ke kasir untuk cetak ulang tanpa bayar lagi.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Live Status Stepper */}
               <div className="mt-6 space-y-2.5">
                 <p className="text-xs font-medium text-[#7b7266]">

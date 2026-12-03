@@ -57,7 +57,7 @@ export default function SekolahLandingPage() {
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
             </Link>
             <Link
-              href="/s/lab-dkv"
+              href="/s/dkvsmkmuhipa"
               className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#1f1b16]/15 bg-white px-5 text-sm font-medium text-[#1f1b16] hover:bg-[#f7f4ee]"
             >
               <QrCode className="h-4 w-4 text-[#d9381e]" strokeWidth={1.5} />
