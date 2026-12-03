@@ -1077,15 +1077,22 @@ export function LandingClient() {
                   <div className="flex flex-1 flex-col justify-between p-5">
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`inline-block rounded px-1.5 py-0.5 font-mono-num text-[10px] font-semibold ${
-                            p.isTestShop
-                              ? "bg-purple-500/12 text-purple-800"
-                              : "bg-[#d9381e]/10 text-[#d9381e]"
-                          }`}
-                        >
-                          {planBadge}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-block rounded px-1.5 py-0.5 font-mono-num text-[10px] font-semibold ${
+                              p.isTestShop
+                                ? "bg-purple-500/12 text-purple-800"
+                                : "bg-[#d9381e]/10 text-[#d9381e]"
+                            }`}
+                          >
+                            {planBadge}
+                          </span>
+                          {p.isFeaturedPartner && (
+                            <span className="inline-flex items-center gap-0.5 rounded border border-amber-300/80 bg-amber-50 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-amber-800">
+                              ★ Unggulan
+                            </span>
+                          )}
+                        </div>
 
                         <span
                           className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium ${
