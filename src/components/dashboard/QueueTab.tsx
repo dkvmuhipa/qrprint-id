@@ -19,9 +19,14 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
+  X,
   XCircle,
 } from "lucide-react";
-import { formatRupiah, getBindingLabel } from "@/lib/utils";
+import {
+  formatRupiah,
+  getBindingLabel,
+  parsePageRangeIndices,
+} from "@/lib/utils";
 import type { DashboardStats, PrintJobItem, ShopInfo } from "./types";
 
 interface QueueTabProps {
@@ -34,7 +39,8 @@ interface QueueTabProps {
   onSelectReceiptJob: (job: PrintJobItem) => void;
   onJobAction: (
     jobId: string,
-    action: "CONFIRM_CASH" | "COMPLETE" | "CANCEL" | "REQUEUE" | "RELEASE_HOLD"
+    action: "CONFIRM_CASH" | "COMPLETE" | "CANCEL" | "REQUEUE" | "RELEASE_HOLD",
+    extra?: { resumePageRange?: string }
   ) => void;
 }
 
@@ -84,6 +90,14 @@ export function QueueTab({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [copiedRef, setCopiedRef] = useState(false);
   const [selectedDayIdx, setSelectedDayIdx] = useState<number | null>(null);
+  const [resumeModalJob, setResumeModalJob] = useState<PrintJobItem | null>(
+    null
+  );
+  const [resumeMode, setResumeMode] = useState<"FROM" | "CUSTOM" | "ALL">(
+    "FROM"
+  );
+  const [resumeFromPage, setResumeFromPage] = useState("2");
+  const [resumeCustomRange, setResumeCustomRange] = useState("");
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 30_000);
@@ -693,6 +707,11 @@ export function QueueTab({
                           ·{" "}
                           {job.paperSize}
                           {job.duplex ? " · Bolak-balik" : ""}
+                          {job.resumePageRange && (
+                            <span className="ml-1.5 inline-flex items-center rounded bg-amber-500/15 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-amber-800">
+                              Lanjut hal: {job.resumePageRange}
+                            </span>
+                          )}
                           {job.bindingType && job.bindingType !== "NONE" && (
                             <span className="ml-1.5 inline-flex items-center gap-1 rounded bg-[#d9381e]/10 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-[#d9381e]">
                               <BookOpen className="h-2.5 w-2.5" strokeWidth={1.8} />
@@ -788,8 +807,20 @@ export function QueueTab({
                       job.storedFilePath && (
                         <button
                           disabled={busy}
-                          onClick={() => onJobAction(job.id, "REQUEUE")}
-                          title="Kirim ulang ke antrean printer toko"
+                          onClick={() => {
+                            if (
+                              job.pageCount > 1 &&
+                              job.jobType !== "CUSTOM_SERVICE"
+                            ) {
+                              setResumeModalJob(job);
+                              setResumeMode("FROM");
+                              setResumeFromPage("2");
+                              setResumeCustomRange(`2-${job.pageCount}`);
+                            } else {
+                              onJobAction(job.id, "REQUEUE");
+                            }
+                          }}
+                          title="Lanjutkan dari halaman tertentu atau ulangi cetak"
                           className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium disabled:opacity-50 ${
                             job.printStatus === "FAILED"
                               ? "bg-[#d9381e] text-white hover:bg-[#be2e17]"
@@ -804,7 +835,12 @@ export function QueueTab({
                             }`}
                             strokeWidth={1.5}
                           />
-                          <span>Ulangi cetak</span>
+                          <span>
+                            {job.pageCount > 1 &&
+                            job.jobType !== "CUSTOM_SERVICE"
+                              ? "Lanjutkan / Ulangi"
+                              : "Ulangi cetak"}
+                          </span>
                         </button>
                       )}
 
@@ -925,6 +961,176 @@ export function QueueTab({
               >
                 Detail
               </button>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Modal Lanjutkan Cetak dari Halaman Tertentu */}
+      {resumeModalJob && (() => {
+        const total = Math.max(1, resumeModalJob.pageCount || 1);
+        const fromNum = Math.max(
+          1,
+          Math.min(total, Math.floor(Number(resumeFromPage) || 1))
+        );
+        const targetRange =
+          resumeMode === "ALL"
+            ? ""
+            : resumeMode === "FROM"
+            ? `${fromNum}-${total}`
+            : resumeCustomRange.trim();
+        const previewIndices =
+          resumeMode === "ALL"
+            ? Array.from({ length: total }, (_, i) => i)
+            : parsePageRangeIndices(total, targetRange);
+        const isValid =
+          resumeMode === "ALL" || previewIndices.length > 0;
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+            <div className="w-full max-w-md rounded-2xl border border-[#171717]/10 bg-white p-5 shadow-xl">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#171717]">
+                    Lanjutkan / Ulangi Cetak
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[#737373]">
+                    <span className="font-mono-num font-medium text-[#171717]">
+                      {resumeModalJob.jobCode}
+                    </span>{" "}
+                    · {resumeModalJob.fileName} ({total} hal)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setResumeModalJob(null)}
+                  className="cursor-pointer rounded-lg p-1 text-[#737373] hover:bg-[#f4f4f5] hover:text-[#171717]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-2.5 text-xs">
+                <label
+                  className={`block cursor-pointer rounded-xl border p-3 ${
+                    resumeMode === "FROM"
+                      ? "border-[#d9381e] bg-[#d9381e]/5"
+                      : "border-[#171717]/12 bg-[#fafafa]"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-medium text-[#171717]">
+                    <input
+                      type="radio"
+                      name="resumeMode"
+                      checked={resumeMode === "FROM"}
+                      onChange={() => setResumeMode("FROM")}
+                      className="accent-[#d9381e]"
+                    />
+                    <span>Lanjutkan dari halaman tertentu (kertas habis)</span>
+                  </div>
+                  {resumeMode === "FROM" && (
+                    <div className="mt-2.5 flex items-center gap-2 pl-5">
+                      <span className="text-[#525252]">Mulai cetak dari hal:</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={total}
+                        value={resumeFromPage}
+                        onChange={(e) => setResumeFromPage(e.target.value)}
+                        className="font-mono-num h-8 w-20 rounded-lg border border-[#171717]/15 bg-white px-2.5 text-xs font-semibold outline-none focus:border-[#d9381e]"
+                      />
+                      <span className="font-mono-num text-[#737373]">
+                        s/d hal {total} ({total - fromNum + 1} hal)
+                      </span>
+                    </div>
+                  )}
+                </label>
+
+                <label
+                  className={`block cursor-pointer rounded-xl border p-3 ${
+                    resumeMode === "CUSTOM"
+                      ? "border-[#d9381e] bg-[#d9381e]/5"
+                      : "border-[#171717]/12 bg-[#fafafa]"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-medium text-[#171717]">
+                    <input
+                      type="radio"
+                      name="resumeMode"
+                      checked={resumeMode === "CUSTOM"}
+                      onChange={() => setResumeMode("CUSTOM")}
+                      className="accent-[#d9381e]"
+                    />
+                    <span>Pilih rentang halaman bebas</span>
+                  </div>
+                  {resumeMode === "CUSTOM" && (
+                    <div className="mt-2.5 space-y-1 pl-5">
+                      <input
+                        type="text"
+                        value={resumeCustomRange}
+                        onChange={(e) => setResumeCustomRange(e.target.value)}
+                        placeholder={`Contoh: 18-${total} atau 5, 8-12`}
+                        className="font-mono-num h-8 w-full rounded-lg border border-[#171717]/15 bg-white px-2.5 text-xs outline-none focus:border-[#d9381e]"
+                      />
+                      <p className="text-[11px] text-[#737373]">
+                        {previewIndices.length > 0
+                          ? `Akan mencetak ${previewIndices.length} halaman terpilih.`
+                          : `Masukkan angka antara 1–${total}.`}
+                      </p>
+                    </div>
+                  )}
+                </label>
+
+                <label
+                  className={`block cursor-pointer rounded-xl border p-3 ${
+                    resumeMode === "ALL"
+                      ? "border-[#171717] bg-[#f4f4f5]"
+                      : "border-[#171717]/12 bg-[#fafafa]"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-medium text-[#171717]">
+                    <input
+                      type="radio"
+                      name="resumeMode"
+                      checked={resumeMode === "ALL"}
+                      onChange={() => setResumeMode("ALL")}
+                      className="accent-[#171717]"
+                    />
+                    <span>Ulangi semua dari halaman 1 ({total} hal)</span>
+                  </div>
+                </label>
+              </div>
+
+              <div className="mt-5 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setResumeModalJob(null)}
+                  className="h-9 cursor-pointer rounded-lg border border-[#171717]/15 bg-white px-4 text-xs font-medium text-[#525252] hover:text-[#171717]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={!isValid || busyJobId === resumeModalJob.id}
+                  onClick={() => {
+                    const targetId = resumeModalJob.id;
+                    const rangeToSend =
+                      resumeMode === "ALL" ? "" : targetRange;
+                    setResumeModalJob(null);
+                    onJobAction(targetId, "REQUEUE", {
+                      resumePageRange: rangeToSend,
+                    });
+                  }}
+                  className="btn-action inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[#d9381e] px-4 text-xs font-medium text-white hover:bg-[#be2e17] disabled:opacity-50"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  <span>
+                    {resumeMode === "ALL"
+                      ? "Cetak Ulang Semua"
+                      : `Kirim ke Printer (${previewIndices.length} Hal)`}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         );

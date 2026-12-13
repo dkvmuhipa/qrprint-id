@@ -121,6 +121,7 @@ export interface PrintJobItem {
   paperSize: string;
   duplex: boolean;
   pageRange: string;
+  resumePageRange?: string | null;
   bindingType?: string;
   bindingPrice?: number;
   totalPrice: number;

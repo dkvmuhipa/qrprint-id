@@ -103,6 +103,7 @@ model PrintJob {
   paperSize        String    @default("A4")
   duplex           Boolean   @default(false)
   pageRange        String    @default("ALL")
+  resumePageRange  String?
   bindingType      String    @default("NONE")
   bindingPrice     Int       @default(0)
   totalPrice       Int

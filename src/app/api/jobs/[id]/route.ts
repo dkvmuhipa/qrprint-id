@@ -3,6 +3,7 @@ import { getCurrentShop } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { cancelScheduledCompletion } from "@/lib/print-progress";
 import { deleteUploadedFile } from "@/lib/storage";
+import { parsePageRangeIndices } from "@/lib/utils";
 
 export async function PATCH(
   req: Request,
@@ -68,9 +69,32 @@ export async function PATCH(
         { status: 400 }
       );
     }
+
+    const rawResumeRange = String(body.resumePageRange || "").trim();
+    let nextResumeRange: string | null = null;
+    if (rawResumeRange && rawResumeRange.toUpperCase() !== "ALL") {
+      const totalPages = Math.max(1, job.pageCount || 1);
+      const indices = parsePageRangeIndices(totalPages, rawResumeRange);
+      if (indices.length === 0) {
+        return NextResponse.json(
+          {
+            error: `Rentang halaman tidak valid. Gunakan angka 1–${totalPages} (misal: ${Math.min(
+              2,
+              totalPages
+            )}-${totalPages}).`,
+          },
+          { status: 400 }
+        );
+      }
+      nextResumeRange = rawResumeRange.slice(0, 60);
+    }
+
     const updated = await prisma.printJob.update({
       where: { id: job.id },
-      data: { printStatus: "QUEUED" },
+      data: {
+        printStatus: "QUEUED",
+        resumePageRange: nextResumeRange,
+      },
     });
     return NextResponse.json({ ok: true, job: updated });
   }

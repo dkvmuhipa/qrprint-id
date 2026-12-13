@@ -800,13 +800,17 @@ function DashboardContent() {
     }
   }
 
-  async function handleJobAction(jobId: string, action: string) {
+  async function handleJobAction(
+    jobId: string,
+    action: string,
+    extra?: { resumePageRange?: string }
+  ) {
     setBusyJobId(jobId);
     try {
       await fetch(`/api/jobs/${jobId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify({ action, ...(extra || {}) }),
       });
       await fetchDashboard();
     } catch {

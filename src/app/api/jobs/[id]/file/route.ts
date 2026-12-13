@@ -1,8 +1,10 @@
 import fs from "fs/promises";
 import { NextResponse } from "next/server";
+import { PDFDocument } from "pdf-lib";
 import { getCurrentShop } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getUploadFullPath } from "@/lib/storage";
+import { parsePageRangeIndices } from "@/lib/utils";
 
 export async function GET(
   req: Request,
@@ -59,9 +61,34 @@ export async function GET(
 
   try {
     const fullPath = getUploadFullPath(job.storedFilePath);
-    const fileBuffer = await fs.readFile(fullPath);
+    let fileBuffer: Buffer = await fs.readFile(fullPath);
 
-    return new NextResponse(fileBuffer, {
+    if (
+      isAgentRequest &&
+      job.resumePageRange &&
+      job.mimeType === "application/pdf"
+    ) {
+      try {
+        const srcDoc = await PDFDocument.load(fileBuffer, {
+          ignoreEncryption: true,
+        });
+        const totalPages = Math.max(1, srcDoc.getPageCount());
+        const indices = parsePageRangeIndices(totalPages, job.resumePageRange);
+        if (indices.length > 0 && indices.length < totalPages) {
+          const trimmedPdf = await PDFDocument.create();
+          const copied = await trimmedPdf.copyPages(srcDoc, indices);
+          for (const page of copied) {
+            trimmedPdf.addPage(page);
+          }
+          const trimmedBytes = await trimmedPdf.save();
+          fileBuffer = Buffer.from(trimmedBytes);
+        }
+      } catch (trimErr) {
+        console.error("Resume page range PDF trim fallback:", trimErr);
+      }
+    }
+
+    return new NextResponse(new Uint8Array(fileBuffer), {
       status: 200,
       headers: {
         "Content-Type": job.mimeType || "application/octet-stream",
