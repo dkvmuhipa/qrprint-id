@@ -284,8 +284,11 @@ export async function POST(req: Request) {
         paymentMethod: "QRIS",
         paymentStatus: "PENDING",
         printStatus: "WAITING_PAYMENT",
-        totalPrice: { in: candidateAmounts },
         createdAt: { gte: activeCutoff },
+        OR: [
+          { batchCode: null, totalPrice: { in: candidateAmounts } },
+          { batchTotalPrice: { in: candidateAmounts } },
+        ],
       },
       orderBy: { createdAt: "desc" },
     });
@@ -301,14 +304,22 @@ export async function POST(req: Request) {
       });
     }
 
-    const detectedAmount = matchingJob.totalPrice;
+    const detectedAmount =
+      matchingJob.batchTotalPrice ?? matchingJob.totalPrice;
 
     const claim = await prisma.printJob.updateMany({
-      where: {
-        id: matchingJob.id,
-        paymentStatus: "PENDING",
-        printStatus: "WAITING_PAYMENT",
-      },
+      where: matchingJob.batchCode
+        ? {
+            shopId: shop.id,
+            batchCode: matchingJob.batchCode,
+            paymentStatus: "PENDING",
+            printStatus: "WAITING_PAYMENT",
+          }
+        : {
+            id: matchingJob.id,
+            paymentStatus: "PENDING",
+            printStatus: "WAITING_PAYMENT",
+          },
       data: {
         paymentStatus: "PAID",
         printStatus: matchingJob.holdUntilArrival
@@ -317,7 +328,7 @@ export async function POST(req: Request) {
       },
     });
 
-    if (claim.count !== 1) {
+    if (claim.count < 1) {
       return NextResponse.json({
         ok: true,
         matched: false,
@@ -331,8 +342,11 @@ export async function POST(req: Request) {
       matched: true,
       detectedAmount,
       jobCode: matchingJob.jobCode,
+      batchCode: matchingJob.batchCode ?? null,
       fileName: matchingJob.fileName,
-      message: `Antrean ${matchingJob.jobCode} (${matchingJob.fileName}) otomatis LUNAS & masuk antrean printer.`,
+      message: matchingJob.batchCode
+        ? `Antrean keranjang ${matchingJob.batchCode} (${claim.count} file) otomatis LUNAS & masuk antrean printer.`
+        : `Antrean ${matchingJob.jobCode} (${matchingJob.fileName}) otomatis LUNAS & masuk antrean printer.`,
     });
   } catch (err) {
     console.error("QRIS Notification Webhook error:", err);

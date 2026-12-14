@@ -109,6 +109,22 @@ interface PublicShop {
 
 interface ActiveJob {
   jobCode: string;
+  batchCode?: string | null;
+  batchTotalPrice?: number | null;
+  batchItems?: Array<{
+    jobCode: string;
+    fileName: string;
+    pageCount: number;
+    copies: number;
+    colorMode: string;
+    paperSize: string;
+    duplex: boolean;
+    pageRange: string;
+    bindingType: string;
+    totalPrice: number;
+    printStatus: string;
+    paymentStatus: string;
+  }> | null;
   jobType?: string;
   serviceName?: string | null;
   serviceUnit?: string | null;
@@ -196,6 +212,23 @@ function CustomerScanPortalContent({
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [cartItems, setCartItems] = useState<
+    Array<{
+      id: string;
+      file: File;
+      fileName: string;
+      pages: number;
+      effectivePages: number;
+      colorMode: "BW" | "COLOR" | "AUTO";
+      paperSize: "A4" | "F4" | "PHOTO_4X6";
+      copies: number;
+      duplex: boolean;
+      pageRange: string;
+      bindingType: BindingType;
+      subtotal: number;
+    }>
+  >([]);
+  const [addingToCart, setAddingToCart] = useState(false);
   const [portalMode, setPortalMode] = useState<"DOCUMENT" | "CUSTOM_SERVICE">(
     "DOCUMENT"
   );
@@ -254,7 +287,7 @@ function CustomerScanPortalContent({
             jobCode: activeJob.jobCode,
             shopCode: shop.shopCode,
             fileName: activeJob.fileName,
-            totalPrice: activeJob.totalPrice,
+            totalPrice: activeJob.batchTotalPrice ?? activeJob.totalPrice,
             createdAt: Date.now(),
           },
           ...filtered,
@@ -726,6 +759,69 @@ function CustomerScanPortalContent({
     autoSplitCounts,
   ]);
 
+  const cartSubtotal = useMemo(
+    () => cartItems.reduce((acc, it) => acc + it.subtotal, 0),
+    [cartItems]
+  );
+  const cartRequiredQuotaPages = useMemo(
+    () => cartItems.reduce((acc, it) => acc + it.effectivePages * it.copies, 0),
+    [cartItems]
+  );
+  const grandTotalPrice =
+    cartSubtotal + (selectedFiles.length > 0 ? priceCalc.totalPrice : 0);
+  const grandTotalQuotaPages =
+    cartRequiredQuotaPages +
+    (selectedFiles.length > 0 ? priceCalc.effectivePages * copies : 0);
+
+  async function handleAddCurrentToCart() {
+    if (selectedFiles.length === 0 || addingToCart || cartItems.length >= 10) {
+      return;
+    }
+    setAddingToCart(true);
+    setSubmitError(null);
+    try {
+      const readyFile =
+        selectedFiles.length > 1
+          ? await mergeFilesToSinglePdf(selectedFiles.map((s) => s.file))
+          : selectedFiles[0].file;
+
+      setCartItems((prev) => [
+        ...prev,
+        {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          file: readyFile,
+          fileName: readyFile.name,
+          pages: detectedPages,
+          effectivePages: priceCalc.effectivePages,
+          colorMode,
+          paperSize,
+          copies,
+          duplex: paperSize === "PHOTO_4X6" ? false : duplex,
+          pageRange: pageRange || "ALL",
+          bindingType: paperSize === "PHOTO_4X6" ? "NONE" : bindingType,
+          subtotal: priceCalc.totalPrice,
+        },
+      ]);
+
+      setSelectedFiles([]);
+      setFile(null);
+      setDetectedPages(1);
+      setDetectedPaperInfo(null);
+      setColorAnalysis(null);
+      userOverrodeColorRef.current = false;
+      setColorMode("BW");
+      setPaperSize("A4");
+      setCopies(1);
+      setDuplex(false);
+      setPageRange("ALL");
+      setBindingType("NONE");
+    } catch {
+      setSubmitError("Gagal menambahkan file ke keranjang. Coba lagi.");
+    } finally {
+      setAddingToCart(false);
+    }
+  }
+
   function openFilePreview(targetFile: File, pages: number) {
     if (previewModal?.url) {
       URL.revokeObjectURL(previewModal.url);
@@ -748,7 +844,7 @@ function CustomerScanPortalContent({
 
   async function handleUploadAndOrder(e: React.FormEvent) {
     e.preventDefault();
-    if (selectedFiles.length === 0 || !shop) return;
+    if ((selectedFiles.length === 0 && cartItems.length === 0) || !shop) return;
     if (paymentMethod === "QUOTA_PIN" && quotaPinCode.trim().length < 4) {
       setSubmitError(
         "Masukkan Kode PIN Kuota kelas/guru (minimal 4 karakter) terlebih dahulu."
@@ -758,48 +854,129 @@ function CustomerScanPortalContent({
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const uploadFile =
-        selectedFiles.length > 1
-          ? await mergeFilesToSinglePdf(selectedFiles.map((s) => s.file))
-          : selectedFiles[0].file;
+      const pendingItems = cartItems.map((it) => ({
+        file: it.file,
+        pages: it.pages,
+        colorMode: it.colorMode,
+        paperSize: it.paperSize,
+        copies: it.copies,
+        duplex: it.duplex,
+        pageRange: it.pageRange,
+        bindingType: it.bindingType,
+      }));
 
-      const fd = new FormData();
-      fd.append("shopCode", shop.shopCode);
-      fd.append("file", uploadFile);
-      fd.append("customerName", customerName || "Pelanggan");
-      if (customerWhatsapp.trim()) {
-        fd.append("customerWhatsapp", customerWhatsapp.trim());
+      if (selectedFiles.length > 0) {
+        const readyFile =
+          selectedFiles.length > 1
+            ? await mergeFilesToSinglePdf(selectedFiles.map((s) => s.file))
+            : selectedFiles[0].file;
+        pendingItems.push({
+          file: readyFile,
+          pages: detectedPages,
+          colorMode,
+          paperSize,
+          copies,
+          duplex: paperSize === "PHOTO_4X6" ? false : duplex,
+          pageRange: pageRange || "ALL",
+          bindingType: paperSize === "PHOTO_4X6" ? "NONE" : bindingType,
+        });
       }
-      if (customerNotes.trim()) {
-        fd.append("customerNotes", customerNotes.trim().slice(0, 120));
-      }
-      fd.append("copies", String(copies));
-      fd.append("colorMode", colorMode);
-      fd.append("paperSize", paperSize);
-      fd.append("duplex", String(duplex));
-      fd.append("pageRange", pageRange || "ALL");
-      fd.append("pageCount", String(detectedPages));
-      fd.append("bindingType", paperSize === "PHOTO_4X6" ? "NONE" : bindingType);
-      fd.append("paymentMethod", paymentMethod);
-      if (paymentMethod === "QUOTA_PIN") {
-        fd.append("quotaPinCode", quotaPinCode.trim().toUpperCase());
-      }
-      fd.append(
-        "holdUntilArrival",
-        String(Boolean(shop.allowHoldPrint && holdUntilArrival))
-      );
 
-      const res = await fetch("/api/public/jobs", {
-        method: "POST",
-        body: fd,
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setSubmitError(data.error || "Gagal mengunggah dokumen");
+      if (pendingItems.length === 1) {
+        const only = pendingItems[0];
+        const fd = new FormData();
+        fd.append("shopCode", shop.shopCode);
+        fd.append("file", only.file);
+        fd.append("customerName", customerName || "Pelanggan");
+        if (customerWhatsapp.trim()) {
+          fd.append("customerWhatsapp", customerWhatsapp.trim());
+        }
+        if (customerNotes.trim()) {
+          fd.append("customerNotes", customerNotes.trim().slice(0, 120));
+        }
+        fd.append("copies", String(only.copies));
+        fd.append("colorMode", only.colorMode);
+        fd.append("paperSize", only.paperSize);
+        fd.append("duplex", String(only.duplex));
+        fd.append("pageRange", only.pageRange);
+        fd.append("pageCount", String(only.pages));
+        fd.append("bindingType", only.bindingType);
+        fd.append("paymentMethod", paymentMethod);
+        if (paymentMethod === "QUOTA_PIN") {
+          fd.append("quotaPinCode", quotaPinCode.trim().toUpperCase());
+        }
+        fd.append(
+          "holdUntilArrival",
+          String(Boolean(shop.allowHoldPrint && holdUntilArrival))
+        );
+
+        const res = await fetch("/api/public/jobs", {
+          method: "POST",
+          body: fd,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setSubmitError(data.error || "Gagal mengunggah dokumen");
+        } else {
+          setCartItems([]);
+          setSelectedFiles([]);
+          setFile(null);
+          setActiveJob(data.job);
+          if (typeof window !== "undefined") {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+        }
       } else {
-        setActiveJob(data.job);
-        if (typeof window !== "undefined") {
-          window.scrollTo({ top: 0, behavior: "smooth" });
+        const fd = new FormData();
+        fd.append("shopCode", shop.shopCode);
+        fd.append("customerName", customerName || "Pelanggan");
+        if (customerWhatsapp.trim()) {
+          fd.append("customerWhatsapp", customerWhatsapp.trim());
+        }
+        if (customerNotes.trim()) {
+          fd.append("customerNotes", customerNotes.trim().slice(0, 120));
+        }
+        fd.append("paymentMethod", paymentMethod);
+        if (paymentMethod === "QUOTA_PIN") {
+          fd.append("quotaPinCode", quotaPinCode.trim().toUpperCase());
+        }
+        fd.append(
+          "holdUntilArrival",
+          String(Boolean(shop.allowHoldPrint && holdUntilArrival))
+        );
+        fd.append(
+          "itemsMeta",
+          JSON.stringify(
+            pendingItems.map((it) => ({
+              copies: it.copies,
+              colorMode: it.colorMode,
+              paperSize: it.paperSize,
+              duplex: it.duplex,
+              pageRange: it.pageRange,
+              bindingType: it.bindingType,
+              pageCount: it.pages,
+            }))
+          )
+        );
+        pendingItems.forEach((it, idx) => {
+          fd.append(`file_${idx}`, it.file);
+        });
+
+        const res = await fetch("/api/public/jobs/batch", {
+          method: "POST",
+          body: fd,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setSubmitError(data.error || "Gagal mengunggah keranjang dokumen");
+        } else {
+          setCartItems([]);
+          setSelectedFiles([]);
+          setFile(null);
+          setActiveJob(data.job);
+          if (typeof window !== "undefined") {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
         }
       }
     } catch {
@@ -1249,7 +1426,7 @@ function CustomerScanPortalContent({
                 <div className="text-right">
                   <p className="text-xs text-[#7b7266]">Total biaya</p>
                   <p className="font-mono-num mt-0.5 text-xl font-medium text-[#d9381e]">
-                    {formatRupiah(activeJob.totalPrice)}
+                    {formatRupiah(activeJob.batchTotalPrice ?? activeJob.totalPrice)}
                   </p>
                 </div>
               </div>
@@ -1284,6 +1461,63 @@ function CustomerScanPortalContent({
                   )}
                 </div>
               </div>
+
+              {activeJob.batchItems && activeJob.batchItems.length > 1 && (
+                <div className="mt-3 rounded-lg border border-[#1f1b16]/10 bg-white p-3.5 text-xs">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="font-medium text-[#1f1b16]">
+                      Rincian Keranjang ({activeJob.batchItems.length} file)
+                    </span>
+                    {activeJob.batchCode && (
+                      <span className="font-mono-num rounded bg-[#f7f4ee] px-2 py-0.5 text-[10px] font-semibold text-[#5e554a]">
+                        {activeJob.batchCode}
+                      </span>
+                    )}
+                  </div>
+                  <div className="divide-y divide-[#1f1b16]/8">
+                    {activeJob.batchItems.map((bi) => (
+                      <div
+                        key={bi.jobCode}
+                        className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium text-[#1f1b16]">
+                            {bi.fileName}
+                          </p>
+                          <p className="font-mono-num text-[10px] text-[#7b7266]">
+                            {bi.jobCode} · {bi.pageCount} hal × {bi.copies} ·{" "}
+                            {bi.colorMode === "COLOR"
+                              ? "Warna"
+                              : bi.colorMode === "AUTO"
+                              ? "Otomatis"
+                              : "HP"}{" "}
+                            · {bi.paperSize}
+                            {bi.bindingType && bi.bindingType !== "NONE"
+                              ? ` · ${getBindingLabel(bi.bindingType)}`
+                              : ""}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="font-mono-num text-[11px] font-medium text-[#1f1b16]">
+                            {formatRupiah(bi.totalPrice)}
+                          </p>
+                          <p className="text-[10px] text-[#7b7266]">
+                            {bi.printStatus === "COMPLETED"
+                              ? "Selesai"
+                              : bi.printStatus === "PRINTING"
+                              ? "Mencetak"
+                              : bi.printStatus === "QUEUED"
+                              ? "Antre"
+                              : bi.printStatus === "HOLD_FOR_PICKUP"
+                              ? "Ditahan"
+                              : "Menunggu"}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Cancelled Banner */}
               {activeJob.printStatus === "CANCELLED" && (
@@ -1403,7 +1637,7 @@ function CustomerScanPortalContent({
                           <p>
                             Pindai kode QRIS di atas dengan GoPay, OVO, DANA, ShopeePay, atau Mobile Banking. Nominal unik{" "}
                             <strong className="font-mono-num text-[#1f1b16]">
-                              {formatRupiah(activeJob.totalPrice)}
+                              {formatRupiah(activeJob.batchTotalPrice ?? activeJob.totalPrice)}
                             </strong>{" "}
                             otomatis terisi agar pembayaran langsung terverifikasi otomatis.
                           </p>
@@ -1429,7 +1663,7 @@ function CustomerScanPortalContent({
                         </strong>{" "}
                         dan bayar sejumlah{" "}
                         <strong className="font-mono-num font-medium text-[#1f1b16]">
-                          {formatRupiah(activeJob.totalPrice)}
+                          {formatRupiah(activeJob.batchTotalPrice ?? activeJob.totalPrice)}
                         </strong>{" "}
                         kepada petugas kasir.
                       </p>
@@ -1685,7 +1919,7 @@ function CustomerScanPortalContent({
                               bindingType: activeJob.bindingType,
                               bindingPrice: activeJob.bindingPrice,
                               paymentMethod: activeJob.paymentMethod,
-                              totalPrice: activeJob.totalPrice,
+                              totalPrice: activeJob.batchTotalPrice ?? activeJob.totalPrice,
                             });
                           } finally {
                             setDownloadingReceipt(false);
@@ -1707,7 +1941,7 @@ function CustomerScanPortalContent({
                             `File: ${activeJob.fileName}`,
                             `Rincian: ${activeJob.pageCount} hal (${activeJob.pageRange}) x${activeJob.copies} · ${activeJob.colorMode === "COLOR" ? "Warna" : activeJob.colorMode === "AUTO" ? "Otomatis" : "HP"} · ${activeJob.paperSize}${activeJob.duplex ? " · Bolak-balik" : ""}${activeJob.bindingType && activeJob.bindingType !== "NONE" ? ` · ${getBindingLabel(activeJob.bindingType)}` : ""}`,
                             `Bayar: ${activeJob.paymentMethod} (LUNAS)`,
-                            `Total: ${formatRupiah(activeJob.totalPrice)}`,
+                            `Total: ${formatRupiah(activeJob.batchTotalPrice ?? activeJob.totalPrice)}`,
                           ].join("\n");
                           navigator.clipboard.writeText(txt);
                           setCopiedReceipt(true);
@@ -1761,7 +1995,7 @@ function CustomerScanPortalContent({
                       <span className="font-mono-num text-[#16a34a]">
                         {activeJob.paymentMethod === "QUOTA_PIN"
                           ? "Rp 0 (Kuota)"
-                          : formatRupiah(activeJob.totalPrice)}
+                          : formatRupiah(activeJob.batchTotalPrice ?? activeJob.totalPrice)}
                       </span>
                     </div>
                     {activeJob.customerNotes && (
@@ -1905,6 +2139,63 @@ function CustomerScanPortalContent({
             {submitError && (
               <div className="rounded-lg border border-[#dc2626]/20 bg-[#dc2626]/10 p-3.5 text-xs font-medium text-[#dc2626]">
                 {submitError}
+              </div>
+            )}
+
+            {cartItems.length > 0 && (
+              <div className="rounded-xl border border-[#d9381e]/25 bg-[#fdfbf7] p-4 sm:p-5">
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-[#1f1b16]">
+                    Keranjang Cetak ({cartItems.length} file · 1× bayar QRIS)
+                  </p>
+                  <span className="font-mono-num text-xs font-semibold text-[#d9381e]">
+                    {formatRupiah(cartSubtotal)}
+                  </span>
+                </div>
+                <div className="divide-y divide-[#1f1b16]/8 rounded-lg border border-[#1f1b16]/10 bg-white">
+                  {cartItems.map((item, idx) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-2.5 px-3 py-2.5 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium text-[#1f1b16]">
+                          {idx + 1}. {item.fileName}
+                        </p>
+                        <p className="font-mono-num mt-0.5 text-[11px] text-[#7b7266]">
+                          {item.effectivePages} hal × {item.copies} ·{" "}
+                          {item.colorMode === "COLOR"
+                            ? "Warna"
+                            : item.colorMode === "AUTO"
+                            ? "Otomatis (HP+Warna)"
+                            : "Hitam Putih"}{" "}
+                          · {item.paperSize}
+                          {item.duplex ? " · Bolak-balik" : ""}
+                          {item.bindingType !== "NONE"
+                            ? ` · ${getBindingLabel(item.bindingType)}`
+                            : ""}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="font-mono-num font-semibold text-[#1f1b16]">
+                          {formatRupiah(item.subtotal)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCartItems((prev) =>
+                              prev.filter((c) => c.id !== item.id)
+                            )
+                          }
+                          aria-label={`Hapus ${item.fileName} dari keranjang`}
+                          className="cursor-pointer rounded-md p-1 text-[#7b7266] hover:bg-[#dc2626]/10 hover:text-[#dc2626]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.6} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -2586,6 +2877,27 @@ function CustomerScanPortalContent({
                   </div>
                 );
               })()}
+
+              {selectedFiles.length > 0 && cartItems.length < 10 && (
+                <div className="mt-4 border-t border-[#1f1b16]/10 pt-4">
+                  <button
+                    type="button"
+                    disabled={addingToCart || countingPages || analyzingColor}
+                    onClick={handleAddCurrentToCart}
+                    className="btn-action flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#1f1b16]/20 bg-white px-4 text-xs font-medium text-[#1f1b16] hover:bg-[#efe9df] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Plus className="h-4 w-4 text-[#d9381e]" strokeWidth={2} />
+                    <span>
+                      {addingToCart
+                        ? "Menyimpan ke keranjang..."
+                        : `Simpan ke Keranjang & Unggah File Lain (${cartItems.length}/10)`}
+                    </span>
+                  </button>
+                  <p className="mt-1.5 text-center text-[11px] text-[#7b7266]">
+                    Gunakan tombol ini jika file berikutnya memakai pengaturan warna, kertas, atau rangkap yang berbeda.
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Payment Method */}
@@ -2688,7 +3000,7 @@ function CustomerScanPortalContent({
                   <p className="mt-1.5 text-[11px] text-[#5e554a]">
                     Memerlukan{" "}
                     <span className="font-mono-num font-semibold text-[#1f1b16]">
-                      {priceCalc.effectivePages * copies} lembar
+                      {grandTotalQuotaPages} lembar
                     </span>{" "}
                     dari kuota PIN Anda.
                   </p>
@@ -2701,18 +3013,23 @@ function CustomerScanPortalContent({
               <div className="mx-auto flex max-w-xl items-center justify-between gap-2.5 sm:gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-mono-num truncate text-[11px] text-[#aaa398] sm:text-xs">
-                    Total ({priceCalc.effectivePages} hal × {copies}
-                    {priceCalc.bindingTotal > 0 ? ` + Jilid` : ""})
+                    {cartItems.length > 0
+                      ? `Keranjang (${
+                          cartItems.length + (selectedFiles.length > 0 ? 1 : 0)
+                        } file · 1× bayar)`
+                      : `Total (${priceCalc.effectivePages} hal × ${copies}${
+                          priceCalc.bindingTotal > 0 ? " + Jilid" : ""
+                        })`}
                   </p>
                   <p className="font-mono-num mt-0.5 truncate text-base font-semibold text-[#efe9de] sm:text-xl">
                     {paymentMethod === "QUOTA_PIN"
                       ? "Rp 0 (PIN Kuota)"
-                      : formatRupiah(priceCalc.totalPrice)}
+                      : formatRupiah(grandTotalPrice)}
                   </p>
                 </div>
                 <button
                   disabled={
-                    !file ||
+                    (!file && cartItems.length === 0) ||
                     submitting ||
                     shop.canAcceptJobs === false ||
                     shop.isShopOpen === false ||
@@ -2726,7 +3043,7 @@ function CustomerScanPortalContent({
                     ? "Toko sedang tutup"
                     : submitting
                     ? "Mengunggah..."
-                    : !file
+                    : !file && cartItems.length === 0
                     ? "Pilih file dulu"
                     : paymentMethod === "QUOTA_PIN"
                     ? "Cetak dengan PIN Kuota →"

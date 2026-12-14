@@ -30,6 +30,23 @@ export async function PATCH(
   }
 
   if (action === "CONFIRM_CASH") {
+    if (job.batchCode) {
+      await prisma.printJob.updateMany({
+        where: {
+          shopId: shop.id,
+          batchCode: job.batchCode,
+          paymentStatus: "PENDING",
+        },
+        data: {
+          paymentStatus: "PAID",
+          printStatus: job.holdUntilArrival ? "HOLD_FOR_PICKUP" : "QUEUED",
+        },
+      });
+      const updated = await prisma.printJob.findUnique({
+        where: { id: job.id },
+      });
+      return NextResponse.json({ ok: true, job: updated });
+    }
     const updated = await prisma.printJob.update({
       where: { id: job.id },
       data: {

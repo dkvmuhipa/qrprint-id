@@ -127,10 +127,73 @@ export async function GET(
     }
   }
 
+  let batchItems: Array<{
+    jobCode: string;
+    fileName: string;
+    pageCount: number;
+    copies: number;
+    colorMode: string;
+    paperSize: string;
+    duplex: boolean;
+    pageRange: string;
+    bindingType: string;
+    totalPrice: number;
+    printStatus: string;
+    paymentStatus: string;
+  }> | null = null;
+  let resolvedBatchTotalPrice: number | null = job.batchTotalPrice ?? null;
+
+  if (job.batchCode && job.shopId) {
+    const siblings = await prisma.printJob.findMany({
+      where: { shopId: job.shopId, batchCode: job.batchCode },
+      orderBy: { createdAt: "asc" },
+      select: {
+        jobCode: true,
+        fileName: true,
+        pageCount: true,
+        copies: true,
+        colorMode: true,
+        paperSize: true,
+        duplex: true,
+        pageRange: true,
+        bindingType: true,
+        totalPrice: true,
+        batchTotalPrice: true,
+        printStatus: true,
+        paymentStatus: true,
+      },
+    });
+    if (siblings.length > 0) {
+      const leaderWithTotal = siblings.find(
+        (s) => typeof s.batchTotalPrice === "number"
+      );
+      resolvedBatchTotalPrice =
+        leaderWithTotal?.batchTotalPrice ??
+        siblings.reduce((acc, s) => acc + s.totalPrice, 0);
+      batchItems = siblings.map((s) => ({
+        jobCode: s.jobCode,
+        fileName: s.fileName,
+        pageCount: s.pageCount,
+        copies: s.copies,
+        colorMode: s.colorMode,
+        paperSize: s.paperSize,
+        duplex: s.duplex,
+        pageRange: s.pageRange,
+        bindingType: s.bindingType,
+        totalPrice: s.totalPrice,
+        printStatus: s.printStatus,
+        paymentStatus: s.paymentStatus,
+      }));
+    }
+  }
+
   return NextResponse.json(
     {
       job: {
         jobCode: job.jobCode,
+        batchCode: job.batchCode ?? null,
+        batchTotalPrice: resolvedBatchTotalPrice,
+        batchItems,
         jobType: job.jobType,
         serviceName: job.serviceName,
         serviceUnit: job.serviceUnit,
@@ -209,6 +272,23 @@ export async function POST(
         { status: 400 }
       );
     }
+    if (job.batchCode && job.shopId) {
+      await prisma.printJob.updateMany({
+        where: {
+          shopId: job.shopId,
+          batchCode: job.batchCode,
+          printStatus: { not: "CANCELLED" },
+        },
+        data: {
+          paymentStatus: "PAID",
+          printStatus: job.holdUntilArrival ? "HOLD_FOR_PICKUP" : "QUEUED",
+        },
+      });
+      const updated = await prisma.printJob.findUnique({
+        where: { id: job.id },
+      });
+      return NextResponse.json({ ok: true, job: updated });
+    }
     const updated = await prisma.printJob.update({
       where: { id: job.id },
       data: {
@@ -238,6 +318,22 @@ export async function POST(
         { status: 400 }
       );
     }
+    if (job.batchCode && job.shopId) {
+      await prisma.printJob.updateMany({
+        where: {
+          shopId: job.shopId,
+          batchCode: job.batchCode,
+          paymentStatus: "PAID",
+          printStatus: "HOLD_FOR_PICKUP",
+          storedFilePath: { not: null },
+        },
+        data: { printStatus: "QUEUED" },
+      });
+      const updated = await prisma.printJob.findUnique({
+        where: { id: job.id },
+      });
+      return NextResponse.json({ ok: true, job: updated });
+    }
     const updated = await prisma.printJob.update({
       where: { id: job.id },
       data: { printStatus: "QUEUED" },
@@ -260,6 +356,31 @@ export async function POST(
       return NextResponse.json({ ok: true, job });
     }
 
+    if (job.batchCode && job.shopId) {
+      const siblings = await prisma.printJob.findMany({
+        where: { shopId: job.shopId, batchCode: job.batchCode },
+        select: { id: true, storedFilePath: true },
+      });
+      await Promise.all(
+        siblings.map((s) => deleteUploadedFile(s.storedFilePath).catch(() => {}))
+      );
+      await prisma.printJob.updateMany({
+        where: {
+          shopId: job.shopId,
+          batchCode: job.batchCode,
+          paymentStatus: "PENDING",
+        },
+        data: {
+          printStatus: "CANCELLED",
+          storedFilePath: null,
+          fileDeletedAt: new Date(),
+        },
+      });
+      const updated = await prisma.printJob.findUnique({
+        where: { id: job.id },
+      });
+      return NextResponse.json({ ok: true, job: updated });
+    }
     await deleteUploadedFile(job.storedFilePath);
     const updated = await prisma.printJob.update({
       where: { id: job.id },

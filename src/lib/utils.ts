@@ -56,6 +56,14 @@ export function generateJobCode(): string {
   return `PRT-${c1}${c2}${digits}`;
 }
 
+export function generateBatchCode(): string {
+  const digits = crypto.randomInt(1000, 9999);
+  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const c1 = letters[crypto.randomInt(0, letters.length)];
+  const c2 = letters[crypto.randomInt(0, letters.length)];
+  return `CRT-${c1}${c2}${digits}`;
+}
+
 export function generateAgentKey(): string {
   return `AGT_${crypto.randomBytes(16).toString("hex")}`;
 }

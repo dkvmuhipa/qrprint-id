@@ -114,9 +114,13 @@ model PrintJob {
   paymentStatus    String    @default("PENDING")
   printStatus      String    @default("WAITING_PAYMENT")
   holdUntilArrival Boolean   @default(false)
+  batchCode        String?
+  batchTotalPrice  Int?
   fileDeletedAt    DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
+
+  @@index([batchCode])
 }
 
 model SubscriptionInvoice {

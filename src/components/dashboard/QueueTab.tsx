@@ -600,6 +600,11 @@ export function QueueTab({
                       <span className="font-mono-num font-medium text-[#171717]">
                         {job.jobCode}
                       </span>
+                      {job.batchCode && (
+                        <span className="font-mono-num rounded bg-[#1f1b16]/8 px-1.5 py-0.5 text-[10px] font-semibold text-[#1f1b16]">
+                          Keranjang · {job.batchCode}
+                        </span>
+                      )}
                       {isCustom && (
                         <span className="rounded bg-[#b45309]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[#92400e]">
                           Layanan Custom · Manual
@@ -729,9 +734,18 @@ export function QueueTab({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    <span className="font-mono-num mr-2 text-sm font-medium text-[#171717]">
-                      {formatRupiah(job.totalPrice)}
-                    </span>
+                    <div className="mr-2 flex flex-col items-end">
+                      <span className="font-mono-num text-sm font-medium text-[#171717]">
+                        {formatRupiah(job.totalPrice)}
+                      </span>
+                      {job.paymentStatus === "PENDING" &&
+                        typeof job.batchTotalPrice === "number" &&
+                        job.batchTotalPrice > job.totalPrice && (
+                          <span className="font-mono-num text-[10px] font-medium text-[#d9381e]">
+                            QRIS Gabungan: {formatRupiah(job.batchTotalPrice)}
+                          </span>
+                        )}
+                    </div>
 
                     {job.storedFilePath && isCustom && (
                       <a

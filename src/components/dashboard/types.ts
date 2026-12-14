@@ -129,6 +129,8 @@ export interface PrintJobItem {
   paymentStatus: string;
   printStatus: string;
   holdUntilArrival?: boolean;
+  batchCode?: string | null;
+  batchTotalPrice?: number | null;
   fileDeletedAt: string | null;
   createdAt: string;
 }
