@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -40,6 +41,11 @@ async function getShopMetadataInfo(rawShopCode: string) {
         city: true,
         tagline: true,
         bwPrice: true,
+        phone: true,
+        latitude: true,
+        longitude: true,
+        isTestShop: true,
+        showInDirectory: true,
       },
     });
   } catch {
@@ -71,10 +77,14 @@ export async function generateMetadata({
   const description = `${shop.tagline ? `${shop.tagline}. ` : ""}Unggah PDF, Word, Excel, PPT, atau foto langsung dari HP ke printer ${shop.name}${
     locationText ? ` (${locationText})` : ""
   }. Bayar QRIS instan, langsung tercetak & file otomatis terhapus.`;
+  const isPrivateOrTest = shop.isTestShop || shop.showInDirectory === false;
 
   return {
     title,
     description,
+    ...(isPrivateOrTest
+      ? { robots: { index: false, follow: false } }
+      : {}),
     alternates: {
       canonical: `/s/${shop.shopCode}`,
     },
@@ -94,10 +104,76 @@ export async function generateMetadata({
   };
 }
 
+async function ShopLocalBusinessJsonLd({
+  params,
+}: {
+  params: Promise<{ shopCode: string }>;
+}) {
+  const { shopCode } = await params;
+  const shop = await getShopMetadataInfo(shopCode);
+  if (!shop || shop.isTestShop || shop.showInDirectory === false) {
+    return null;
+  }
+
+  const priceLabel = shop.bwPrice.toLocaleString("id-ID");
+  const hasGeo =
+    typeof shop.latitude === "number" &&
+    Number.isFinite(shop.latitude) &&
+    typeof shop.longitude === "number" &&
+    Number.isFinite(shop.longitude);
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "@id": `${appUrl}/s/${shop.shopCode}#business`,
+    name: shop.name,
+    url: `${appUrl}/s/${shop.shopCode}`,
+    description: `${shop.tagline ? `${shop.tagline}. ` : ""}Layanan cetak mandiri via QR & QRIS di ${shop.name}.`,
+    priceRange: `Mulai Rp ${priceLabel}/lbr`,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: shop.address,
+      ...(shop.city ? { addressLocality: shop.city } : {}),
+      addressCountry: "ID",
+    },
+    ...(shop.phone ? { telephone: shop.phone } : {}),
+    ...(hasGeo
+      ? {
+          geo: {
+            "@type": "GeoCoordinates",
+            latitude: shop.latitude,
+            longitude: shop.longitude,
+          },
+        }
+      : {}),
+    isPartOf: {
+      "@type": "WebSite",
+      name: "Ngeprint by Gellona Teknologi",
+      url: appUrl,
+    },
+  };
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+    />
+  );
+}
+
 export default function ShopPortalLayout({
   children,
+  params,
 }: {
   children: React.ReactNode;
+  params: Promise<{ shopCode: string }>;
 }) {
-  return children;
+  return (
+    <>
+      <Suspense fallback={null}>
+        <ShopLocalBusinessJsonLd params={params} />
+      </Suspense>
+      {children}
+    </>
+  );
 }

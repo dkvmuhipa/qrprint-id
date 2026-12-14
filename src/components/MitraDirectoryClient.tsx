@@ -338,15 +338,17 @@ export function MitraDirectoryClient() {
             <div className="max-w-2xl">
               <div className="inline-flex items-center gap-2 text-xs font-medium text-[#d9381e]">
                 <Store className="h-4 w-4" strokeWidth={1.6} />
-                <span>Direktori Mitra Resmi · Cetak Mandiri QRIS</span>
+                <span>Direktori Mitra Resmi · Cetak Mandiri QRIS Tanpa Antre</span>
               </div>
               <h1 className="mt-2 text-2xl leading-tight font-semibold tracking-[-0.02em] text-[#1f1b16] sm:text-4xl">
-                Cari fotokopi terdekat yang siap cetak sekarang
+                Cari fotokopi terdekat, kirim file dari HP, langsung ambil hasil cetak
               </h1>
               <p className="mt-2.5 text-sm leading-relaxed text-[#5e554a]">
-                Tanpa perlu kirim file lewat WhatsApp atau colok flashdisk.
-                Pilih mitra yang sedang buka, bandingkan tarif per lembar,
-                unggah PDF/Word/Foto dari HP, dan bayar langsung lewat QRIS.
+                Tanpa kirim file ke WhatsApp kasir atau colok flashdisk berisiko
+                virus. Pilih mitra yang sedang buka, bandingkan tarif per
+                lembar, kirim hingga 10 file (PDF, Word, Excel, PPT, Foto)
+                dengan deteksi warna otomatis, bayar QRIS, dan file langsung
+                terhapus usai cetak.
               </p>
             </div>
 
@@ -828,15 +830,17 @@ export function MitraDirectoryClient() {
         <section className="mt-12 flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#1f1b16]/10 bg-[#efe9df] p-6 sm:flex-row sm:items-center">
           <div className="space-y-1">
             <p className="font-mono-num text-[11px] font-semibold tracking-wider text-[#d9381e] uppercase">
-              Untuk Pemilik Fotokopi &amp; Koperasi
+              Untuk Pemilik Fotokopi, Percetakan &amp; Koperasi Sekolah
             </p>
             <h2 className="text-base font-semibold text-[#1f1b16] sm:text-lg">
-              Ingin toko Anda tampil di direktori dan terima cetak QRIS 0%
-              potongan?
+              Ubah printer USB di meja kasir jadi mesin cetak mandiri QRIS — 0%
+              potongan
             </h2>
             <p className="text-xs text-[#5e554a]">
-              Cukup pakai PC Windows (7–11) &amp; printer USB yang sudah ada.
-              Tersedia Demo Gratis 24 jam.
+              Cukup pakai PC Windows (7–11) &amp; printer USB yang sudah ada —
+              tanpa beli mesin baru. Pembayaran QRIS masuk 100% langsung ke
+              rekening/e-wallet toko Anda, antrean lebih cepat tanpa buka
+              WhatsApp, dan toko Anda otomatis tampil di direktori ini.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
@@ -844,13 +848,13 @@ export function MitraDirectoryClient() {
               href="/brosur"
               className="btn-action inline-flex h-10 items-center justify-center rounded-lg border border-[#1f1b16]/15 bg-[#fdfbf7] px-4 text-xs font-medium text-[#1f1b16] hover:bg-white"
             >
-              Lihat Brosur A4
+              Unduh Brosur A4
             </Link>
             <Link
               href="/register"
               className="btn-action inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#d9381e] px-4 text-xs font-medium text-white hover:bg-[#be2e17]"
             >
-              <span>Buat QR toko sekarang</span>
+              <span>Aktifkan Demo Gratis 24 Jam</span>
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.6} />
             </Link>
           </div>

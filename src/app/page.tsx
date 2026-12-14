@@ -21,6 +21,13 @@ const jsonLd = {
       },
     },
     {
+      "@type": "WebSite",
+      "@id": `${appUrl}/#website`,
+      url: appUrl,
+      name: "Ngeprint by Gellona Teknologi",
+      publisher: { "@id": `${appUrl}/#organization` },
+    },
+    {
       "@type": "SoftwareApplication",
       "@id": `${appUrl}/#software`,
       name: "Ngeprint",
