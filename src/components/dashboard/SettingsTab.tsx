@@ -1748,6 +1748,7 @@ export function SettingsTab({
             </div>
           )}
         </div>
+        </div>
         )}
 
         {["profile", "pricing", "printer", "payment"].includes(settingsSubTab) && (
