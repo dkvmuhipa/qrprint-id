@@ -5,10 +5,6 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { generateJobCode } from "@/lib/utils";
 import { evaluateShopEntitlement } from "@/lib/plans";
 import { convertStaticQrisToDynamic, isValidStaticQris } from "@/lib/qris";
-import {
-  createMidtransQrisCharge,
-  resolveMidtransConfig,
-} from "@/lib/midtrans";
 import { evaluateShopOpenStatus } from "@/lib/shop-hours";
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
@@ -198,34 +194,7 @@ export async function POST(req: Request) {
     let finalTotalPrice = baseTotalPrice;
 
     if (paymentMethod === "QRIS") {
-      const midtransConfig = resolveMidtransConfig(shop);
-      let midtransSucceeded = false;
-
-      if (midtransConfig) {
-        try {
-          const orderId = `${jobCode}-${Date.now().toString().slice(-6)}`;
-          const charge = await createMidtransQrisCharge(midtransConfig, {
-            orderId,
-            grossAmount: baseTotalPrice,
-            customerName,
-            itemName: `${service.name} (${quantity} ${service.unitLabel})`,
-          });
-          paymentProvider = "MIDTRANS";
-          paymentOrderId = charge.orderId;
-          qrisUrl = charge.qrisUrl;
-          qrisString = charge.qrisString;
-          midtransIsProd = midtransConfig.isProduction;
-          midtransSucceeded = true;
-        } catch (midErr) {
-          console.error(
-            "Midtrans charge failed for custom service, falling back:",
-            midErr instanceof Error ? midErr.message : midErr
-          );
-        }
-      }
-
       if (
-        !midtransSucceeded &&
         shop.staticQrisString &&
         isValidStaticQris(shop.staticQrisString)
       ) {

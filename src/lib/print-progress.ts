@@ -5,6 +5,7 @@ import { countSelectedPages } from "@/lib/utils";
 export interface PrintDurationJobLike {
   pageCount: number;
   pageRange: string;
+  resumePageRange?: string | null;
   copies: number;
   colorMode: string;
   paperSize: string;
@@ -35,9 +36,11 @@ function getPendingMap(): Map<string, PendingCompletionEntry> {
 export function estimatePhysicalPrintDurationMs(
   job: PrintDurationJobLike
 ): number {
+  const activeRange =
+    (job.resumePageRange || "").trim() || job.pageRange || "ALL";
   const pagesPerCopy = countSelectedPages(
     job.pageCount || 1,
-    job.pageRange || "ALL"
+    activeRange
   );
   const totalPages = Math.max(1, pagesPerCopy * Math.max(1, job.copies || 1));
 

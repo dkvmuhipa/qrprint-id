@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     });
 
     if (subInvoice) {
-      const config = resolveMidtransConfig(subInvoice.shop || {});
+      const config = resolveMidtransConfig({});
       if (!config) {
         return NextResponse.json(
           { error: "Midtrans belum dikonfigurasi." },
@@ -76,25 +76,36 @@ export async function POST(req: Request) {
       }
 
       if (isPaid && subInvoice.status !== "PAID" && subInvoice.shop && subInvoice.shopId) {
+        const shopId = subInvoice.shopId;
         const fulfillment = buildShopUpdateForPaidInvoice(
           subInvoice.plan,
           subInvoice.shop
         );
 
-        await prisma.$transaction([
-          prisma.subscriptionInvoice.update({
-            where: { id: subInvoice.id },
+        const didClaim = await prisma.$transaction(async (tx) => {
+          const claimed = await tx.subscriptionInvoice.updateMany({
+            where: {
+              id: subInvoice.id,
+              status: { not: "PAID" },
+            },
             data: { status: "PAID", paidAt: new Date() },
-          }),
-          prisma.shop.update({
-            where: { id: subInvoice.shopId },
+          });
+          if (claimed.count === 0) {
+            return false;
+          }
+          await tx.shop.update({
+            where: { id: shopId },
             data: fulfillment.data,
-          }),
-        ]);
-        await rewardReferrerIfEligible(
-          subInvoice.shopId,
-          subInvoice.plan
-        ).catch(() => null);
+          });
+          return true;
+        });
+
+        if (didClaim) {
+          await rewardReferrerIfEligible(
+            shopId,
+            subInvoice.plan
+          ).catch(() => null);
+        }
       } else if (isFailed && subInvoice.status === "PENDING") {
         await prisma.subscriptionInvoice.update({
           where: { id: subInvoice.id },

@@ -11,6 +11,10 @@ import {
   PASFOTO_ADDON_PRICE,
   SAAS_PLANS,
 } from "@/lib/plans";
+import {
+  getStartOfDayInTimeZone,
+  getStartOfMonthInTimeZone,
+} from "@/lib/shop-hours";
 
 function resolveSqliteDbPath(): string | null {
   const dbUrl = (process.env.DATABASE_URL || "").trim();
@@ -220,8 +224,7 @@ export async function GET() {
     .filter((i) => i.status === "PAID")
     .reduce((acc, i) => acc + i.amount, 0);
 
-  const nowDate = new Date();
-  const monthStart = new Date(nowDate.getFullYear(), nowDate.getMonth(), 1);
+  const monthStart = getStartOfMonthInTimeZone("Asia/Jakarta");
   const thisMonthSaaSRevenue = invoices
     .filter((i) => {
       if (i.status !== "PAID") return false;
@@ -300,10 +303,8 @@ export async function GET() {
   }> = [];
 
   for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - i);
-    const nextD = new Date(d.getTime() + 24 * 60 * 60 * 1000);
+    const d = getStartOfDayInTimeZone("Asia/Jakarta", -i);
+    const nextD = getStartOfDayInTimeZone("Asia/Jakarta", -i + 1);
 
     const dayRev = invoices
       .filter(
@@ -319,9 +320,14 @@ export async function GET() {
       (j) => new Date(j.createdAt) >= d && new Date(j.createdAt) < nextD
     ).length;
 
+    const wibDate = new Date(d.getTime() + 7 * 60 * 60 * 1000);
     dailyTrend.push({
-      dateKey: d.toISOString().slice(0, 10),
-      label: d.toLocaleDateString("id-ID", { day: "numeric", month: "short" }),
+      dateKey: wibDate.toISOString().slice(0, 10),
+      label: d.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "short",
+        timeZone: "Asia/Jakarta",
+      }),
       saasRevenue: dayRev,
       printJobs: dayJobs,
     });

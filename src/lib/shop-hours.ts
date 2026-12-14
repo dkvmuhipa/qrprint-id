@@ -174,6 +174,45 @@ function getCurrentDayOfWeekInTz(tz: ShopTimeZoneId): number {
   return utcDay === 0 ? 7 : utcDay;
 }
 
+export function getStartOfDayInTimeZone(
+  timeZone?: string | null,
+  dayOffset = 0,
+  referenceDate: Date = new Date()
+): Date {
+  const tz = normalizeShopTimeZone(timeZone);
+  const offsetMs = getOffsetHoursForTz(tz) * 60 * 60 * 1000;
+  const shifted = new Date(referenceDate.getTime() + offsetMs);
+  const startShifted = Date.UTC(
+    shifted.getUTCFullYear(),
+    shifted.getUTCMonth(),
+    shifted.getUTCDate() + dayOffset,
+    0,
+    0,
+    0,
+    0
+  );
+  return new Date(startShifted - offsetMs);
+}
+
+export function getStartOfMonthInTimeZone(
+  timeZone?: string | null,
+  referenceDate: Date = new Date()
+): Date {
+  const tz = normalizeShopTimeZone(timeZone);
+  const offsetMs = getOffsetHoursForTz(tz) * 60 * 60 * 1000;
+  const shifted = new Date(referenceDate.getTime() + offsetMs);
+  const startShifted = Date.UTC(
+    shifted.getUTCFullYear(),
+    shifted.getUTCMonth(),
+    1,
+    0,
+    0,
+    0,
+    0
+  );
+  return new Date(startShifted - offsetMs);
+}
+
 export function evaluateShopOpenStatus(params: {
   isOpenManual?: boolean | null;
   openHour?: string | null;

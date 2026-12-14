@@ -118,7 +118,8 @@ export function getBindingLabel(raw?: string | null): string {
  */
 export function parsePageRangeIndices(
   totalPages: number,
-  pageRange: string
+  pageRange: string,
+  fallbackAll = true
 ): number[] {
   const safeTotal = Math.max(1, totalPages);
   const trimmed = (pageRange || "ALL").trim().toUpperCase();
@@ -147,7 +148,7 @@ export function parsePageRangeIndices(
   }
 
   if (selected.size === 0) {
-    return Array.from({ length: safeTotal }, (_, i) => i);
+    return fallbackAll ? Array.from({ length: safeTotal }, (_, i) => i) : [];
   }
   return Array.from(selected).sort((a, b) => a - b);
 }

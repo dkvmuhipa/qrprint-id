@@ -807,11 +807,16 @@ function DashboardContent() {
   ) {
     setBusyJobId(jobId);
     try {
-      await fetch(`/api/jobs/${jobId}`, {
+      const res = await fetch(`/api/jobs/${jobId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, ...(extra || {}) }),
       });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err?.error || "Gagal memperbarui status antrean.");
+        return;
+      }
       await fetchDashboard();
     } catch {
       setConnectionError(true);

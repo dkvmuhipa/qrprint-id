@@ -15,10 +15,6 @@ import {
 } from "@/lib/utils";
 import { canUseHoldPrint, evaluateShopEntitlement } from "@/lib/plans";
 import { convertStaticQrisToDynamic, isValidStaticQris } from "@/lib/qris";
-import {
-  createMidtransQrisCharge,
-  resolveMidtransConfig,
-} from "@/lib/midtrans";
 import { analyzePdfColorPages } from "@/lib/pdf-color-detect";
 import { evaluateShopOpenStatus } from "@/lib/shop-hours";
 
@@ -381,34 +377,7 @@ export async function POST(req: Request) {
       quotaPinId = pin.id;
       quotaLabel = pin.label;
     } else if (paymentMethod === "QRIS") {
-      const midtransConfig = resolveMidtransConfig(shop);
-      let midtransSucceeded = false;
-
-      if (midtransConfig) {
-        try {
-          const orderId = `${jobCode}-${Date.now().toString().slice(-6)}`;
-          const charge = await createMidtransQrisCharge(midtransConfig, {
-            orderId,
-            grossAmount: pricing.totalPrice,
-            customerName,
-            itemName: `Cetak ${file.name}`,
-          });
-          paymentProvider = "MIDTRANS";
-          paymentOrderId = charge.orderId;
-          qrisUrl = charge.qrisUrl;
-          qrisString = charge.qrisString;
-          midtransIsProd = midtransConfig.isProduction;
-          midtransSucceeded = true;
-        } catch (midErr) {
-          console.error(
-            "Midtrans charge failed, falling back to Merchant QRIS / Simulation:",
-            midErr instanceof Error ? midErr.message : midErr
-          );
-        }
-      }
-
       if (
-        !midtransSucceeded &&
         shop.staticQrisString &&
         isValidStaticQris(shop.staticQrisString)
       ) {

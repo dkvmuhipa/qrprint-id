@@ -124,7 +124,7 @@ export async function GET(
         qrisName: shop.qrisName,
         isTestShop: Boolean(shop.isTestShop),
         hasQrisPayment: Boolean(
-          shop.isTestShop || shop.staticQrisString || shop.midtransServerKey
+          shop.isTestShop || shop.staticQrisString
         ),
         isAgentOnline,
         plan: entitlement.plan.id,

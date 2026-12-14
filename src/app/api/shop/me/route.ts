@@ -17,7 +17,11 @@ import { expireStalePendingJobs } from "@/lib/jobs-cleanup";
 import { finalizeDuePrintingJobs } from "@/lib/print-progress";
 import { isValidLatLng } from "@/lib/geo";
 import { resolveMapsUrlCoordinates } from "@/lib/maps-url-resolver";
-import { normalizeOpenDays, normalizeShopTimeZone } from "@/lib/shop-hours";
+import {
+  getStartOfDayInTimeZone,
+  normalizeOpenDays,
+  normalizeShopTimeZone,
+} from "@/lib/shop-hours";
 import {
   isValidShopSlug,
   parsePrinterPool,
@@ -95,8 +99,8 @@ export async function GET() {
     totalJobsCount,
   });
 
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
+  const shopTz = normalizeShopTimeZone(shop.timeZone);
+  const todayStart = getStartOfDayInTimeZone(shopTz, 0);
 
   let todayRevenue = 0;
   let todayQrisRevenue = 0;
@@ -132,11 +136,8 @@ export async function GET() {
 
   // Build 7-day daily revenue & order count series from full paid history
   const dailyRevenue7d = Array.from({ length: 7 }, (_, idx) => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - (6 - idx));
-    const nextD = new Date(d);
-    nextD.setDate(nextD.getDate() + 1);
+    const d = getStartOfDayInTimeZone(shopTz, -(6 - idx));
+    const nextD = getStartOfDayInTimeZone(shopTz, -(6 - idx) + 1);
     let revenue = 0;
     let count = 0;
     for (const j of allPaidJobs) {
@@ -146,7 +147,11 @@ export async function GET() {
       }
     }
     return {
-      date: d.toLocaleDateString("id-ID", { day: "numeric", month: "short" }),
+      date: d.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "short",
+        timeZone: shopTz,
+      }),
       revenue,
       jobs: count,
     };

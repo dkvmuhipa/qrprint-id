@@ -982,7 +982,7 @@ export function QueueTab({
         const previewIndices =
           resumeMode === "ALL"
             ? Array.from({ length: total }, (_, i) => i)
-            : parsePageRangeIndices(total, targetRange);
+            : parsePageRangeIndices(total, targetRange, false);
         const isValid =
           resumeMode === "ALL" || previewIndices.length > 0;
 

@@ -74,7 +74,7 @@ export async function PATCH(
     let nextResumeRange: string | null = null;
     if (rawResumeRange && rawResumeRange.toUpperCase() !== "ALL") {
       const totalPages = Math.max(1, job.pageCount || 1);
-      const indices = parsePageRangeIndices(totalPages, rawResumeRange);
+      const indices = parsePageRangeIndices(totalPages, rawResumeRange, false);
       if (indices.length === 0) {
         return NextResponse.json(
           {
