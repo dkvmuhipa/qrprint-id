@@ -181,6 +181,7 @@ function CustomerScanPortalContent({
     useState<DetectedPaperInfo | null>(null);
   const [detectedPages, setDetectedPages] = useState<number>(1);
   const [countingPages, setCountingPages] = useState(false);
+  const [hasConvertedOffice, setHasConvertedOffice] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [customerWhatsapp, setCustomerWhatsapp] = useState("");
   const [customerNotes, setCustomerNotes] = useState("");
@@ -581,10 +582,12 @@ function CustomerScanPortalContent({
         pages: number;
         paperInfo?: DetectedPaperInfo | null;
       }> = [];
+      let officeUsed = false;
       for (const f of incoming) {
         if (isOfficeDocument(f)) {
           const converted = await convertOfficeFileToPdf(f);
           counted.push(converted);
+          officeUsed = true;
         } else {
           const inspected = await inspectSingleFile(f);
           counted.push({
@@ -608,6 +611,9 @@ function CustomerScanPortalContent({
       const totalPgs = next.reduce((acc, item) => acc + item.pages, 0);
       setDetectedPages(Math.max(1, totalPgs));
       applyDetectedPaperFromFiles(next, wasEmpty || !detectedPaperInfo);
+      if (officeUsed) {
+        setHasConvertedOffice(true);
+      }
       if (next.length > 1) {
         setPageRange("ALL");
       }
@@ -631,6 +637,7 @@ function CustomerScanPortalContent({
     applyDetectedPaperFromFiles(next, next.length === 0);
     if (next.length === 0) {
       setPaperSize("A4");
+      setHasConvertedOffice(false);
     }
   }
 
@@ -812,6 +819,7 @@ function CustomerScanPortalContent({
 
       setSelectedFiles([]);
       setFile(null);
+      setHasConvertedOffice(false);
       setDetectedPages(1);
       setDetectedPaperInfo(null);
       setColorAnalysis(null);
@@ -2363,6 +2371,16 @@ function CustomerScanPortalContent({
                       </label>
                     )}
                   </div>
+
+                  {hasConvertedOffice && (
+                    <div className="rounded-lg border border-amber-300/60 bg-amber-50/90 px-3 py-2 text-[11px] leading-relaxed text-amber-950">
+                      File Word/Office dikonversi otomatis ke PDF. Tekan{" "}
+                      <strong>Pratinjau</strong> untuk memastikan margin &amp;
+                      halaman sudah pas. Untuk layout 100% identik (font khusus
+                      / skripsi), disarankan simpan sebagai <strong>PDF</strong>{" "}
+                      langsung dari Microsoft Word atau Canva.
+                    </div>
+                  )}
                 </div>
               )}
               {/* Add-On Generator Grid Pas Foto (Aktif di paket PREMIUM, Add-On Pas Foto, atau Toko Testing) */}

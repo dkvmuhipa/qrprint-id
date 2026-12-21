@@ -197,15 +197,23 @@ function buildSumatraPrintSettings(job) {
 
   // 4. Ukuran Kertas
   if (job.paperSize === "F4") {
-    settings.push("paper=Legal");
+    settings.push("paper=Folio");
   } else if (job.paperSize === "PHOTO_4X6") {
     settings.push("paper=4x6");
   } else {
     settings.push("paper=A4");
   }
 
-  // 5. Skala pas ke halaman agar tidak terpotong
-  settings.push("fit");
+  // 5. Skala cetak: PDF memakai noscale (1:1 presisi, margin tidak berubah); foto/gambar memakai fit
+  const isImageJob =
+    job.paperSize === "PHOTO_4X6" ||
+    String(job.mimeType || "").toLowerCase().startsWith("image/");
+  const customScale = String(process.env.PRINT_SCALE_MODE || "").trim().toLowerCase();
+  if (customScale === "fit" || customScale === "shrink" || customScale === "noscale") {
+    settings.push(customScale);
+  } else {
+    settings.push(isImageJob ? "fit" : "noscale");
+  }
 
   // 6. Jumlah Rangkap
   const copies = Math.min(50, Math.max(1, Number(job.copies) || 1));
