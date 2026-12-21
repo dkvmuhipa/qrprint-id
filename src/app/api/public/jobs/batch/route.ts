@@ -19,8 +19,8 @@ import { convertStaticQrisToDynamic, isValidStaticQris } from "@/lib/qris";
 import { analyzePdfColorPages } from "@/lib/pdf-color-detect";
 import { evaluateShopOpenStatus } from "@/lib/shop-hours";
 
-const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB per file
-const MAX_BATCH_SIZE = 60 * 1024 * 1024; // 60MB total per batch
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB per file
+const MAX_BATCH_SIZE = 100 * 1024 * 1024; // 100MB total per batch
 const MAX_BATCH_ITEMS = 10;
 const ALLOWED_TYPES = [
   "application/pdf",
@@ -133,7 +133,7 @@ export async function POST(req: Request) {
       }
       if (file.size > MAX_FILE_SIZE) {
         return NextResponse.json(
-          { error: `Ukuran file "${file.name}" melebihi batas 20 MB.` },
+          { error: `Ukuran file "${file.name}" melebihi batas 50 MB.` },
           { status: 400 }
         );
       }
@@ -151,7 +151,7 @@ export async function POST(req: Request) {
 
     if (totalUploadBytes > MAX_BATCH_SIZE) {
       return NextResponse.json(
-        { error: "Total ukuran seluruh file dalam keranjang maksimal 60 MB." },
+        { error: "Total ukuran seluruh file dalam keranjang maksimal 100 MB." },
         { status: 400 }
       );
     }

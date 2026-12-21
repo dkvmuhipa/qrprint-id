@@ -104,3 +104,39 @@ export async function deleteUploadedFile(
     return false;
   }
 }
+
+let lastSweepAt = 0;
+const SWEEP_INTERVAL_MS = 60 * 60 * 1000; // max 1x per hour
+
+/**
+ * Deletes orphaned upload files on disk older than `maxAgeHours` (default 24h).
+ */
+export async function cleanupOldUploadFiles(maxAgeHours = 24): Promise<number> {
+  const now = Date.now();
+  if (now - lastSweepAt < SWEEP_INTERVAL_MS) return 0;
+  lastSweepAt = now;
+
+  try {
+    await ensureUploadsDir();
+    const entries = await fs.readdir(UPLOADS_DIR, { withFileTypes: true });
+    const cutoffMs = now - maxAgeHours * 60 * 60 * 1000;
+    let deleted = 0;
+
+    for (const entry of entries) {
+      if (!entry.isFile()) continue;
+      const fullPath = path.join(UPLOADS_DIR, entry.name);
+      try {
+        const stat = await fs.stat(fullPath);
+        if (stat.mtimeMs < cutoffMs) {
+          await fs.unlink(fullPath);
+          deleted += 1;
+        }
+      } catch {
+        // ignore individual file errors
+      }
+    }
+    return deleted;
+  } catch {
+    return 0;
+  }
+}

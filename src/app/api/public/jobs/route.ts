@@ -18,7 +18,7 @@ import { convertStaticQrisToDynamic, isValidStaticQris } from "@/lib/qris";
 import { analyzePdfColorPages } from "@/lib/pdf-color-detect";
 import { evaluateShopOpenStatus } from "@/lib/shop-hours";
 
-const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 const ALLOWED_TYPES = [
   "application/pdf",
   "image/jpeg",
@@ -102,7 +102,7 @@ export async function POST(req: Request) {
 
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json(
-        { error: "Ukuran file maksimal 20 MB." },
+        { error: "Ukuran file maksimal 50 MB." },
         { status: 400 }
       );
     }

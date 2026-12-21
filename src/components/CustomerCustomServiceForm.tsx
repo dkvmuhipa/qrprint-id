@@ -244,7 +244,7 @@ export function CustomerCustomServiceForm({
             />
             <UploadCloud className="h-5 w-5 text-[#1f1b16]" strokeWidth={1.5} />
             <p className="mt-2 text-xs font-medium text-[#1f1b16]">
-              Ketuk untuk pilih PDF, JPG, PNG, atau WEBP (maks. 20 MB)
+              Ketuk untuk pilih PDF, JPG, PNG, atau WEBP (maks. 50 MB)
             </p>
           </label>
         ) : (

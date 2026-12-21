@@ -9,7 +9,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 
 const execFileAsync = promisify(execFile);
 
-const MAX_OFFICE_SIZE = 15 * 1024 * 1024; // 15 MB
+const MAX_OFFICE_SIZE = 30 * 1024 * 1024; // 30 MB
 
 const ALLOWED_OFFICE_EXTS = new Set([
   ".docx",
@@ -88,7 +88,7 @@ export async function POST(req: Request) {
 
     if (file.size > MAX_OFFICE_SIZE) {
       return NextResponse.json(
-        { error: "Ukuran file Word/Excel/PPT maksimal 15 MB." },
+        { error: "Ukuran file Word/Excel/PPT maksimal 30 MB." },
         { status: 400 }
       );
     }

@@ -596,9 +596,9 @@ function CustomerScanPortalContent({
       }
       const next = [...selectedFiles, ...counted].slice(0, 10);
       const totalBytes = next.reduce((acc, item) => acc + item.file.size, 0);
-      if (totalBytes > 20 * 1024 * 1024) {
+      if (totalBytes > 50 * 1024 * 1024) {
         setSubmitError(
-          "Total ukuran gabungan file melebihi batas 20 MB. Hapus sebagian file terlebih dahulu."
+          "Total ukuran gabungan file melebihi batas 50 MB. Hapus sebagian file terlebih dahulu."
         );
         return;
       }
