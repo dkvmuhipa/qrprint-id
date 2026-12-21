@@ -42,7 +42,14 @@ const CHROMA_THRESHOLD = 32;
 // Pages with only minor non-dominant color (e.g. 1-3 blue URL links or tiny marks in a thesis)
 // remain classified as B&W, while pages with real logos, charts, diagrams, or photos count as COLOR.
 const MIN_COLOR_PIXEL_RATIO = 0.006;
-const MIN_COLOR_PIXELS_FLOOR = 600;
+const MIN_COLOR_PIXELS_FLOOR = 140;
+
+const COLOR_CACHE_TTL_MS = 15 * 60 * 1000;
+const COLOR_CACHE_MAX_ENTRIES = 60;
+const colorAnalysisCache = new Map<
+  string,
+  { result: PdfColorAnalysis; expiresAt: number }
+>();
 
 interface PagePixelResult {
   coloredPixels: number;
@@ -257,10 +264,11 @@ function runGhostscriptPpmAnalysis(
         "-o",
         "-",
         "-sDEVICE=ppmraw",
-        "-r50",
+        "-r24",
         "-dSAFER",
         "-dNOPAUSE",
         "-dBATCH",
+        "-dNumRenderingThreads=2",
         "-dTextAlphaBits=1",
         "-dGraphicsAlphaBits=1",
         tmpFile,
@@ -321,6 +329,19 @@ function runGhostscriptPpmAnalysis(
 export async function analyzePdfColorPages(
   pdfBuffer: Buffer
 ): Promise<PdfColorAnalysis> {
+  const hashKey = crypto.createHash("sha256").update(pdfBuffer).digest("hex");
+  const cached = colorAnalysisCache.get(hashKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return {
+      ...cached.result,
+      colorPageNumbers: [...cached.result.colorPageNumbers],
+      bwPageNumbers: [...cached.result.bwPageNumbers],
+    };
+  }
+  if (cached) {
+    colorAnalysisCache.delete(hashKey);
+  }
+
   let pdfLibCount = 1;
   try {
     const doc = await PDFDocument.load(pdfBuffer, { ignoreEncryption: true });
@@ -338,10 +359,11 @@ export async function analyzePdfColorPages(
   try {
     await fs.writeFile(tmpFile, pdfBuffer);
 
+    const dynamicTimeoutMs = Math.min(90_000, Math.max(35_000, pdfLibCount * 500));
     let pageResults: PagePixelResult[] | null = null;
     for (const bin of getGhostscriptCandidates()) {
       try {
-        pageResults = await runGhostscriptPpmAnalysis(bin, tmpFile, 35_000);
+        pageResults = await runGhostscriptPpmAnalysis(bin, tmpFile, dynamicTimeoutMs);
         break;
       } catch (err) {
         const code = (err as NodeJS.ErrnoException)?.code;
@@ -374,7 +396,7 @@ export async function analyzePdfColorPages(
       }
     }
 
-    return {
+    const finalResult: PdfColorAnalysis = {
       totalPages: pageResults.length,
       colorPageNumbers,
       bwPageNumbers,
@@ -382,6 +404,21 @@ export async function analyzePdfColorPages(
       bwCount: bwPageNumbers.length,
       detectedBy: "ghostscript",
     };
+
+    if (colorAnalysisCache.size >= COLOR_CACHE_MAX_ENTRIES) {
+      const oldestKey = colorAnalysisCache.keys().next().value;
+      if (oldestKey) colorAnalysisCache.delete(oldestKey);
+    }
+    colorAnalysisCache.set(hashKey, {
+      result: {
+        ...finalResult,
+        colorPageNumbers: [...finalResult.colorPageNumbers],
+        bwPageNumbers: [...finalResult.bwPageNumbers],
+      },
+      expiresAt: Date.now() + COLOR_CACHE_TTL_MS,
+    });
+
+    return finalResult;
   } catch {
     // Graceful fallback if Ghostscript is unavailable
     return {

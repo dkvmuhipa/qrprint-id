@@ -244,8 +244,14 @@ async function sendViaSumatraPdf(sumatraExe, filePath, verifiedPrinter, job) {
     `[SumatraPDF] Mencetak -> Printer: "${verifiedPrinter || "Default"}" | Settings: "${printSettings}"`
   );
 
+  const totalSheets = Math.max(
+    1,
+    (Number(job.pageCount) || 1) * (Number(job.copies) || 1)
+  );
+  const spoolTimeoutMs = Math.min(300000, Math.max(60000, totalSheets * 1500));
+
   await execFileAsync(sumatraExe, args, {
-    timeout: 45000,
+    timeout: spoolTimeoutMs,
     windowsHide: true,
   });
 }
