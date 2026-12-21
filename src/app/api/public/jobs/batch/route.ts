@@ -214,6 +214,21 @@ export async function POST(req: Request) {
       );
     }
 
+    if (shop.accountType === "SCHOOL_LAB" && shop.quotaOnlyMode) {
+      if (paymentMethod !== "QUOTA_PIN") {
+        return NextResponse.json(
+          { error: "Portal lab/sekolah ini hanya menerima cetak dengan Kode PIN Kuota." },
+          { status: 400 }
+        );
+      }
+      if (customerName.trim().length < 3 || customerName.trim().toLowerCase() === "pelanggan") {
+        return NextResponse.json(
+          { error: "Masukkan Nama Lengkap & Kelas/NIS Anda terlebih dahulu." },
+          { status: 400 }
+        );
+      }
+    }
+
     const processedItems: Array<{
       jobCode: string;
       safeDisplayName: string;
@@ -432,6 +447,28 @@ export async function POST(req: Request) {
           { status: 403 }
         );
       }
+      if (
+        !pin.allowColor &&
+        processedItems.some((it) => it.colorMode === "COLOR" || it.colorMode === "AUTO")
+      ) {
+        await cleanupSavedFiles(savedPaths);
+        return NextResponse.json(
+          {
+            error:
+              "PIN Kuota ini khusus cetak Hitam Putih (BW). Ubah seluruh file di keranjang ke Hitam Putih.",
+          },
+          { status: 400 }
+        );
+      }
+      if (pin.maxPagesPerJob && totalRequiredPages > pin.maxPagesPerJob) {
+        await cleanupSavedFiles(savedPaths);
+        return NextResponse.json(
+          {
+            error: `Maksimal ${pin.maxPagesPerJob} lembar per sekali cetak untuk PIN ${pin.label} (pesanan Anda ${totalRequiredPages} lembar).`,
+          },
+          { status: 400 }
+        );
+      }
       if (pin.usedPages + totalRequiredPages > pin.maxPages) {
         const remaining = Math.max(0, pin.maxPages - pin.usedPages);
         await cleanupSavedFiles(savedPaths);
@@ -466,7 +503,11 @@ export async function POST(req: Request) {
       paymentProvider = "QUOTA_PIN";
       finalBatchTotal = 0;
       initialPaymentStatus = "PAID";
-      initialPrintStatus = effectiveHold ? "HOLD_FOR_PICKUP" : "QUEUED";
+      initialPrintStatus = pin.requireApproval
+        ? "PENDING_APPROVAL"
+        : effectiveHold
+        ? "HOLD_FOR_PICKUP"
+        : "QUEUED";
       quotaPinId = pin.id;
       quotaLabel = pin.label;
     } else if (paymentMethod === "QRIS") {

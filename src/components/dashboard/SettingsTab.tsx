@@ -1766,6 +1766,122 @@ export function SettingsTab({
       {/* Katalog Jasa Custom Percetakan & PIN Kuota Sekolah */}
       {settingsSubTab === "extras" && (
         <div className="space-y-6">
+          {/* Mode Akun Sekolah / Lab */}
+          <div className="rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-medium text-[#1f1b16]">
+                  Jenis Akun &amp; Mode Portal Sekolah / Lab
+                </h2>
+                <p className="mt-0.5 text-xs text-[#6b6257]">
+                  Sesuaikan apakah portal QR toko menerima pembayaran umum (QRIS/Tunai) atau khusus internal sekolah/lab memakai PIN Kuota.
+                </p>
+              </div>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                  shop.accountType === "SCHOOL_LAB"
+                    ? "bg-[#16a34a]/12 text-[#15803d]"
+                    : "bg-[#1f1b16]/8 text-[#5e554a]"
+                }`}
+              >
+                {shop.accountType === "SCHOOL_LAB"
+                  ? shop.quotaOnlyMode
+                    ? "Sekolah / Lab (PIN Kuota Saja)"
+                    : "Sekolah / TEFA (Hybrid)"
+                  : "Toko Fotokopi Umum"}
+              </span>
+            </div>
+
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  await fetch("/api/shop/me", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      accountType: "COMMERCIAL",
+                      quotaOnlyMode: false,
+                    }),
+                  });
+                  await onRefreshDashboard();
+                }}
+                className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors ${
+                  shop.accountType !== "SCHOOL_LAB"
+                    ? "border-[#1f1b16] bg-[#1f1b16] text-[#fdfbf7]"
+                    : "border-[#1f1b16]/12 bg-white text-[#1f1b16] hover:bg-[#efe9df]/60"
+                }`}
+              >
+                <p className="text-xs font-semibold">Toko Fotokopi / Percetakan</p>
+                <p
+                  className={`mt-0.5 text-[11px] ${
+                    shop.accountType !== "SCHOOL_LAB"
+                      ? "text-[#fdfbf7]/75"
+                      : "text-[#7b7266]"
+                  }`}
+                >
+                  Pembayaran QRIS / Tunai (+ PIN Kuota opsional bila dibuat).
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  await fetch("/api/shop/me", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ accountType: "SCHOOL_LAB" }),
+                  });
+                  await onRefreshDashboard();
+                }}
+                className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors ${
+                  shop.accountType === "SCHOOL_LAB"
+                    ? "border-[#16a34a] bg-[#16a34a] text-white"
+                    : "border-[#1f1b16]/12 bg-white text-[#1f1b16] hover:bg-[#efe9df]/60"
+                }`}
+              >
+                <p className="text-xs font-semibold">
+                  Sekolah / Lab Komputer / Koperasi
+                </p>
+                <p
+                  className={`mt-0.5 text-[11px] ${
+                    shop.accountType === "SCHOOL_LAB"
+                      ? "text-white/85"
+                      : "text-[#7b7266]"
+                  }`}
+                >
+                  Fokus kontrol kuota kertas per kelas &amp; audit pemakaian.
+                </p>
+              </button>
+            </div>
+
+            {shop.accountType === "SCHOOL_LAB" && (
+              <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#16a34a]/30 bg-white p-3.5 text-xs text-[#1f1b16]">
+                <input
+                  type="checkbox"
+                  checked={Boolean(shop.quotaOnlyMode)}
+                  onChange={async (e) => {
+                    const checked = e.target.checked;
+                    await fetch("/api/shop/me", {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        accountType: "SCHOOL_LAB",
+                        quotaOnlyMode: checked,
+                        ...(checked ? { showInDirectory: false } : {}),
+                      }),
+                    });
+                    await onRefreshDashboard();
+                  }}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[#16a34a]"
+                />
+                <span>
+                  <strong>Mode Khusus PIN Kuota Saja (Internal Lab)</strong> — Sembunyikan QRIS, Tunai, dan harga Rupiah di halaman scan siswa. Siswa/guru wajib isi Nama &amp; Kelas lalu masukkan Kode PIN Kuota.
+                </span>
+              </label>
+            )}
+          </div>
+
           <CustomServicesSection />
           <QuotaPinsSection />
         </div>

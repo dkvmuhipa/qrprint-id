@@ -52,6 +52,8 @@ function RegisterForm() {
     bwPrice: "500",
     colorPrice: "1500",
     plan: resolvedInitialPlan,
+    accountType: "COMMERCIAL" as "COMMERCIAL" | "SCHOOL_LAB",
+    quotaOnlyMode: false,
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -119,6 +121,8 @@ function RegisterForm() {
           bwPrice: bwNum,
           colorPrice: colorNum,
           plan: form.plan,
+          accountType: form.accountType,
+          quotaOnlyMode: form.accountType === "SCHOOL_LAB" ? form.quotaOnlyMode : false,
           ...(refParam ? { refCode: refParam } : {}),
         }),
       });
@@ -194,8 +198,87 @@ function RegisterForm() {
             {/* Step 1: Shop Details */}
             <div>
               <h2 className="text-sm font-medium text-[#1f1b16]">
-                1. Identitas toko & akun
+                1. Jenis akun &amp; identitas
               </h2>
+
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      accountType: "COMMERCIAL",
+                      quotaOnlyMode: false,
+                    }))
+                  }
+                  className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors ${
+                    form.accountType === "COMMERCIAL"
+                      ? "border-[#1f1b16] bg-[#1f1b16] text-[#fdfbf7]"
+                      : "border-[#1f1b16]/12 bg-white text-[#1f1b16] hover:bg-[#efe9df]/60"
+                  }`}
+                >
+                  <p className="text-xs font-semibold">
+                    Toko Fotokopi / Percetakan
+                  </p>
+                  <p
+                    className={`mt-0.5 text-[11px] ${
+                      form.accountType === "COMMERCIAL"
+                        ? "text-[#fdfbf7]/75"
+                        : "text-[#7b7266]"
+                    }`}
+                  >
+                    Terima cetak mandiri QRIS 0% potongan &amp; tampil di direktori mitra.
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      accountType: "SCHOOL_LAB",
+                      quotaOnlyMode: true,
+                    }))
+                  }
+                  className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors ${
+                    form.accountType === "SCHOOL_LAB"
+                      ? "border-[#16a34a] bg-[#16a34a] text-white"
+                      : "border-[#1f1b16]/12 bg-white text-[#1f1b16] hover:bg-[#efe9df]/60"
+                  }`}
+                >
+                  <p className="text-xs font-semibold">
+                    Sekolah / Lab Komputer / Kampus
+                  </p>
+                  <p
+                    className={`mt-0.5 text-[11px] ${
+                      form.accountType === "SCHOOL_LAB"
+                        ? "text-white/85"
+                        : "text-[#7b7266]"
+                    }`}
+                  >
+                    Cetak pakai PIN Kuota per kelas, tanpa flashdisk, plus audit lembar.
+                  </p>
+                </button>
+              </div>
+
+              {form.accountType === "SCHOOL_LAB" && (
+                <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#16a34a]/30 bg-[#16a34a]/8 p-3 text-xs text-[#1f1b16]">
+                  <input
+                    type="checkbox"
+                    checked={form.quotaOnlyMode}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        quotaOnlyMode: e.target.checked,
+                      }))
+                    }
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[#16a34a]"
+                  />
+                  <span>
+                    <strong>Mode Khusus Internal (PIN Kuota Saja)</strong> — Sembunyikan QRIS/Tunai dan sembunyikan dari direktori umum. Siswa/guru wajib isi Nama &amp; Kelas lalu masukkan Kode PIN.
+                  </span>
+                </label>
+              )}
+
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs text-[#5e554a]">

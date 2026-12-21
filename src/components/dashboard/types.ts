@@ -7,6 +7,8 @@ export interface ShopInfo {
   email: string;
   phone: string;
   address: string;
+  accountType?: "COMMERCIAL" | "SCHOOL_LAB" | string;
+  quotaOnlyMode?: boolean;
   plan: string;
   planStatus: string;
   planExpiresAt: string | null;
@@ -178,6 +180,8 @@ export interface QuotaPinItem {
   maxPages: number;
   usedPages: number;
   allowColor: boolean;
+  maxPagesPerJob?: number | null;
+  requireApproval?: boolean;
   isActive: boolean;
   expiresAt: string | null;
   createdAt: string;

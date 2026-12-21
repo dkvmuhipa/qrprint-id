@@ -260,6 +260,8 @@ export async function GET() {
       longitude: shop.longitude ?? null,
       instagramHandle: shop.instagramHandle || "",
       showInDirectory: shop.showInDirectory !== false,
+      accountType: shop.accountType || "COMMERCIAL",
+      quotaOnlyMode: Boolean(shop.quotaOnlyMode),
     },
     entitlement,
     plans: Object.values(SAAS_PLANS),
@@ -596,6 +598,26 @@ export async function PATCH(req: Request) {
           : {}),
         ...(body.showInDirectory !== undefined
           ? { showInDirectory: Boolean(body.showInDirectory) }
+          : {}),
+        ...(body.accountType !== undefined
+          ? {
+              accountType:
+                String(body.accountType).toUpperCase() === "SCHOOL_LAB"
+                  ? "SCHOOL_LAB"
+                  : "COMMERCIAL",
+              ...(String(body.accountType).toUpperCase() !== "SCHOOL_LAB"
+                ? { quotaOnlyMode: false }
+                : {}),
+            }
+          : {}),
+        ...(body.quotaOnlyMode !== undefined
+          ? {
+              quotaOnlyMode:
+                (body.accountType !== undefined
+                  ? String(body.accountType).toUpperCase() === "SCHOOL_LAB"
+                  : shop.accountType === "SCHOOL_LAB") &&
+                Boolean(body.quotaOnlyMode),
+            }
           : {}),
         ...(nextLogoDataUrl !== undefined
           ? { logoDataUrl: nextLogoDataUrl }

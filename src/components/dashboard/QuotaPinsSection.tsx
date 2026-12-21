@@ -4,11 +4,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   ClipboardCheck,
   Copy,
+  Download,
   GraduationCap,
   KeyRound,
   Plus,
   RefreshCw,
   RotateCcw,
+  ShieldAlert,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -26,6 +28,15 @@ function generateReadablePin(prefix = "LAB"): string {
 export function QuotaPinsSection() {
   const [pins, setPins] = useState<QuotaPinItem[]>([]);
   const [recentJobs, setRecentJobs] = useState<QuotaAuditJob[]>([]);
+  const [pinReport, setPinReport] = useState<
+    Array<{
+      label: string;
+      jobsCount: number;
+      bwPages: number;
+      colorPages: number;
+      totalPages: number;
+    }>
+  >([]);
   const [summary, setSummary] = useState({
     totalPins: 0,
     activePins: 0,
@@ -44,7 +55,9 @@ export function QuotaPinsSection() {
   const [label, setLabel] = useState("");
   const [pinCode, setPinCode] = useState(() => generateReadablePin("DKV"));
   const [maxPages, setMaxPages] = useState("200");
+  const [maxPagesPerJob, setMaxPagesPerJob] = useState("");
   const [allowColor, setAllowColor] = useState(true);
+  const [requireApproval, setRequireApproval] = useState(false);
 
   async function fetchQuotaData() {
     try {
@@ -53,6 +66,7 @@ export function QuotaPinsSection() {
         const data = await res.json();
         setPins(data.pins || []);
         setRecentJobs(data.recentJobs || []);
+        setPinReport(data.pinReport || []);
         if (data.summary) setSummary(data.summary);
       }
     } finally {
@@ -63,6 +77,39 @@ export function QuotaPinsSection() {
   useEffect(() => {
     fetchQuotaData();
   }, []);
+
+  async function handleResetAllUsed() {
+    if (
+      !window.confirm(
+        "Reset pemakaian lembar semua PIN ke 0 (misal untuk awal bulan/semester baru)? Batas kuota maksimal masing-masing PIN tetap dipertahankan."
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/shop/quota-pins", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "RESET_ALL_USED" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedback({ type: "err", text: data.error || "Gagal mereset kuota PIN." });
+      } else {
+        await fetchQuotaData();
+        setFeedback({
+          type: "ok",
+          text: `Pemakaian ${data.resetCount || 0} PIN berhasil direset ke 0 lembar.`,
+        });
+      }
+    } catch {
+      setFeedback({ type: "err", text: "Gagal terhubung ke server." });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleSeedPresets() {
     setBusy(true);
@@ -102,7 +149,9 @@ export function QuotaPinsSection() {
           label,
           pinCode,
           maxPages: Number(maxPages),
+          maxPagesPerJob: maxPagesPerJob.trim() ? Number(maxPagesPerJob) : null,
           allowColor,
+          requireApproval,
         }),
       });
       const data = await res.json();
@@ -110,6 +159,7 @@ export function QuotaPinsSection() {
         setFeedback({ type: "err", text: data.error || "Gagal membuat PIN." });
       } else {
         setLabel("");
+        setMaxPagesPerJob("");
         setPinCode(generateReadablePin("LAB"));
         await fetchQuotaData();
         setFeedback({
@@ -229,15 +279,35 @@ export function QuotaPinsSection() {
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={busy}
-          onClick={handleSeedPresets}
-          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#171717]/15 bg-[#fafafa] px-3 text-xs font-medium text-[#171717] hover:bg-[#f4f4f5] disabled:opacity-50"
-        >
-          <Sparkles className="h-3.5 w-3.5 text-[#d9381e]" strokeWidth={1.75} />
-          <span>Buat 3 PIN Contoh Sekolah</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleSeedPresets}
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#171717]/15 bg-[#fafafa] px-3 text-xs font-medium text-[#171717] hover:bg-[#f4f4f5] disabled:opacity-50"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#d9381e]" strokeWidth={1.75} />
+            <span>Buat 3 PIN Contoh Sekolah</span>
+          </button>
+          {pins.length > 0 && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleResetAllUsed}
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#171717]/15 bg-white px-3 text-xs font-medium text-[#525252] hover:bg-[#f4f4f5] hover:text-[#171717] disabled:opacity-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
+              <span>Reset Semua Kuota (0)</span>
+            </button>
+          )}
+          <a
+            href="/api/shop/quota-pins?format=csv"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[#16a34a]/30 bg-[#16a34a]/10 px-3 text-xs font-medium text-[#15803d] hover:bg-[#16a34a]/15"
+          >
+            <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>Unduh Rekap SPJ/BOS (CSV)</span>
+          </a>
+        </div>
       </div>
 
       {/* Ringkasan Kuota */}
@@ -344,18 +414,43 @@ export function QuotaPinsSection() {
               className="font-mono-num h-9 w-full rounded-lg border border-[#171717]/12 bg-white px-3 text-xs outline-none focus:border-[#171717]"
             />
           </div>
+          <div className="sm:col-span-3">
+            <label className="mb-1 block text-[11px] font-medium text-[#525252]">
+              Maks. Lembar / Cetak (Opsional)
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={1000}
+              placeholder="Bebas"
+              value={maxPagesPerJob}
+              onChange={(e) => setMaxPagesPerJob(e.target.value)}
+              className="font-mono-num h-9 w-full rounded-lg border border-[#171717]/12 bg-white px-3 text-xs outline-none focus:border-[#171717]"
+            />
+          </div>
         </div>
 
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-[#171717]">
-            <input
-              type="checkbox"
-              checked={allowColor}
-              onChange={(e) => setAllowColor(e.target.checked)}
-              className="h-4 w-4 rounded border-[#171717]/20 accent-[#171717]"
-            />
-            <span>Izinkan cetak Warna (jika dimatikan, hanya Hitam Putih)</span>
-          </label>
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-[#171717]">
+              <input
+                type="checkbox"
+                checked={allowColor}
+                onChange={(e) => setAllowColor(e.target.checked)}
+                className="h-4 w-4 rounded border-[#171717]/20 accent-[#171717]"
+              />
+              <span>Izinkan cetak Warna</span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-[#171717]">
+              <input
+                type="checkbox"
+                checked={requireApproval}
+                onChange={(e) => setRequireApproval(e.target.checked)}
+                className="h-4 w-4 rounded border-[#171717]/20 accent-[#2563eb]"
+              />
+              <span>Wajib Persetujuan Guru / Kepala Lab</span>
+            </label>
+          </div>
 
           <button
             type="submit"
@@ -423,6 +518,17 @@ export function QuotaPinsSection() {
                       >
                         {item.allowColor ? "Hitam Putih & Warna" : "Khusus Hitam Putih"}
                       </span>
+                      {item.maxPagesPerJob && (
+                        <span className="font-mono-num rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                          Maks {item.maxPagesPerJob} lbr/cetak
+                        </span>
+                      )}
+                      {item.requireApproval && (
+                        <span className="inline-flex items-center gap-1 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700">
+                          <ShieldAlert className="h-2.5 w-2.5" />
+                          <span>Wajib Persetujuan</span>
+                        </span>
+                      )}
                     </div>
 
                     <div className="mt-2 flex items-center gap-2.5">
@@ -475,6 +581,27 @@ export function QuotaPinsSection() {
                       type="button"
                       disabled={busy}
                       onClick={() =>
+                        handlePatch(
+                          item.id,
+                          { requireApproval: !item.requireApproval },
+                          !item.requireApproval
+                            ? `Persetujuan guru diaktifkan untuk ${item.label}.`
+                            : `Persetujuan guru dimatikan untuk ${item.label}.`
+                        )
+                      }
+                      title="Wajibkan persetujuan guru/admin lab sebelum printer mencetak"
+                      className={`h-8 cursor-pointer rounded-lg border px-2 text-[11px] font-medium ${
+                        item.requireApproval
+                          ? "border-indigo-300 bg-indigo-50 text-indigo-700"
+                          : "border-[#171717]/12 bg-[#fafafa] text-[#525252]"
+                      }`}
+                    >
+                      {item.requireApproval ? "Acc Guru: ON" : "Acc Guru: OFF"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
                         handlePatch(item.id, { isActive: !item.isActive })
                       }
                       className={`h-8 cursor-pointer rounded-lg border px-2.5 text-[11px] font-medium ${
@@ -501,6 +628,58 @@ export function QuotaPinsSection() {
           </div>
         )}
       </div>
+
+      {/* Rekap Pemakaian Kertas per PIN (Siap SPJ / BOS) */}
+      {pinReport.length > 0 && (
+        <div className="mt-5 rounded-xl border border-[#171717]/10 bg-[#fafafa] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-medium text-[#171717]">
+              Rekap pemakaian kertas per PIN (siap laporan SPJ / BOS)
+            </p>
+            <a
+              href="/api/shop/quota-pins?format=csv"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-[#171717]/15 bg-white px-2.5 text-[11px] font-medium text-[#171717] hover:bg-[#f4f4f5]"
+            >
+              <Download className="h-3 w-3 text-[#16a34a]" />
+              <span>Export CSV</span>
+            </a>
+          </div>
+          <div className="mt-2.5 overflow-x-auto rounded-lg border border-[#171717]/8 bg-white">
+            <table className="w-full text-left text-[11px]">
+              <thead className="border-b border-[#171717]/8 bg-[#fafafa] text-[#737373]">
+                <tr>
+                  <th className="px-3 py-2 font-medium">Kelas / Guru</th>
+                  <th className="px-3 py-2 text-right font-medium">Transaksi</th>
+                  <th className="px-3 py-2 text-right font-medium">Hitam Putih</th>
+                  <th className="px-3 py-2 text-right font-medium">Warna</th>
+                  <th className="px-3 py-2 text-right font-medium">Total Lembar</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#171717]/6">
+                {pinReport.map((r) => (
+                  <tr key={r.label}>
+                    <td className="px-3 py-2 font-medium text-[#171717]">
+                      {r.label}
+                    </td>
+                    <td className="font-mono-num px-3 py-2 text-right text-[#525252]">
+                      {r.jobsCount}×
+                    </td>
+                    <td className="font-mono-num px-3 py-2 text-right text-[#525252]">
+                      {r.bwPages} lbr
+                    </td>
+                    <td className="font-mono-num px-3 py-2 text-right text-blue-700">
+                      {r.colorPages} lbr
+                    </td>
+                    <td className="font-mono-num px-3 py-2 text-right font-semibold text-[#171717]">
+                      {r.totalPages} lbr
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Audit Log Pemakaian */}
       {recentJobs.length > 0 && (

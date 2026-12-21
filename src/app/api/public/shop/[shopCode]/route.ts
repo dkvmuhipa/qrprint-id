@@ -123,6 +123,10 @@ export async function GET(
         bindingSpiralPrice: shop.bindingSpiralPrice,
         qrisName: shop.qrisName,
         isTestShop: Boolean(shop.isTestShop),
+        accountType: shop.accountType || "COMMERCIAL",
+        quotaOnlyMode: Boolean(
+          shop.accountType === "SCHOOL_LAB" && shop.quotaOnlyMode
+        ),
         hasQrisPayment: Boolean(
           shop.isTestShop || shop.staticQrisString
         ),

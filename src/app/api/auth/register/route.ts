@@ -55,7 +55,16 @@ export async function POST(req: Request) {
       bwPrice,
       colorPrice,
       plan,
+      accountType,
+      quotaOnlyMode,
     } = body;
+
+    const cleanAccountType =
+      String(accountType || "").toUpperCase() === "SCHOOL_LAB"
+        ? "SCHOOL_LAB"
+        : "COMMERCIAL";
+    const cleanQuotaOnlyMode =
+      cleanAccountType === "SCHOOL_LAB" && Boolean(quotaOnlyMode);
 
     const cleanName = String(name || "").trim().slice(0, 80);
     const cleanOwner = String(ownerName || cleanName).trim().slice(0, 80);
@@ -183,6 +192,9 @@ export async function POST(req: Request) {
         agentKey,
         qrisName: `QRIS ${cleanName.toUpperCase()}`,
         referredByShopId,
+        accountType: cleanAccountType,
+        quotaOnlyMode: cleanQuotaOnlyMode,
+        showInDirectory: !(cleanAccountType === "SCHOOL_LAB" && cleanQuotaOnlyMode),
       },
     });
 

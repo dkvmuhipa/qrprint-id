@@ -173,6 +173,21 @@ export async function POST(req: Request) {
       );
     }
 
+    if (shop.accountType === "SCHOOL_LAB" && shop.quotaOnlyMode) {
+      if (paymentMethod !== "QUOTA_PIN") {
+        return NextResponse.json(
+          { error: "Portal lab/sekolah ini hanya menerima cetak dengan Kode PIN Kuota." },
+          { status: 400 }
+        );
+      }
+      if (customerName.trim().length < 3 || customerName.trim().toLowerCase() === "pelanggan") {
+        return NextResponse.json(
+          { error: "Masukkan Nama Lengkap & Kelas/NIS Anda terlebih dahulu." },
+          { status: 400 }
+        );
+      }
+    }
+
     const effectivePaperSize =
       !entitlement.plan.allowExtraPaper && paperSize !== "A4"
         ? "A4"
@@ -339,6 +354,16 @@ export async function POST(req: Request) {
         );
       }
 
+      if (pin.maxPagesPerJob && requiredPages > pin.maxPagesPerJob) {
+        await deleteUploadedFile(storedFilePath).catch(() => {});
+        return NextResponse.json(
+          {
+            error: `Maksimal ${pin.maxPagesPerJob} lembar per sekali cetak untuk PIN ${pin.label} (pesanan Anda ${requiredPages} lembar).`,
+          },
+          { status: 400 }
+        );
+      }
+
       const remaining = Math.max(0, pin.maxPages - pin.usedPages);
       if (pin.usedPages + requiredPages > pin.maxPages) {
         await deleteUploadedFile(storedFilePath).catch(() => {});
@@ -373,7 +398,11 @@ export async function POST(req: Request) {
       paymentProvider = "QUOTA_PIN";
       finalTotalPrice = 0;
       initialPaymentStatus = "PAID";
-      initialPrintStatus = effectiveHold ? "HOLD_FOR_PICKUP" : "QUEUED";
+      initialPrintStatus = pin.requireApproval
+        ? "PENDING_APPROVAL"
+        : effectiveHold
+        ? "HOLD_FOR_PICKUP"
+        : "QUEUED";
       quotaPinId = pin.id;
       quotaLabel = pin.label;
     } else if (paymentMethod === "QRIS") {

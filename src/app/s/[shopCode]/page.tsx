@@ -90,6 +90,8 @@ interface PublicShop {
   bindingSpiralPrice?: number;
   qrisName: string;
   isTestShop?: boolean;
+  accountType?: "COMMERCIAL" | "SCHOOL_LAB" | string;
+  quotaOnlyMode?: boolean;
   hasQrisPayment?: boolean;
   isAgentOnline: boolean;
   plan?: string;
@@ -341,7 +343,12 @@ function CustomerScanPortalContent({
               setShop(data.shop);
               setShopError(null);
               setShopNotFound(false);
-              if (data.shop.hasQrisPayment === false) {
+              if (
+                data.shop.accountType === "SCHOOL_LAB" &&
+                data.shop.quotaOnlyMode
+              ) {
+                setPaymentMethod("QUOTA_PIN");
+              } else if (data.shop.hasQrisPayment === false) {
                 setPaymentMethod("CASH");
               }
               return;
@@ -845,6 +852,15 @@ function CustomerScanPortalContent({
   async function handleUploadAndOrder(e: React.FormEvent) {
     e.preventDefault();
     if ((selectedFiles.length === 0 && cartItems.length === 0) || !shop) return;
+    if (
+      shop.accountType === "SCHOOL_LAB" &&
+      shop.quotaOnlyMode &&
+      (customerName.trim().length < 3 ||
+        customerName.trim().toLowerCase() === "pelanggan")
+    ) {
+      setSubmitError("Masukkan Nama Lengkap & Kelas/NIS Anda terlebih dahulu.");
+      return;
+    }
     if (paymentMethod === "QUOTA_PIN" && quotaPinCode.trim().length < 4) {
       setSubmitError(
         "Masukkan Kode PIN Kuota kelas/guru (minimal 4 karakter) terlebih dahulu."
@@ -1506,6 +1522,8 @@ function CustomerScanPortalContent({
                               ? "Selesai"
                               : bi.printStatus === "PRINTING"
                               ? "Mencetak"
+                              : bi.printStatus === "PENDING_APPROVAL"
+                              ? "Menunggu Acc"
                               : bi.printStatus === "QUEUED"
                               ? "Antre"
                               : bi.printStatus === "HOLD_FOR_PICKUP"
@@ -1690,6 +1708,21 @@ function CustomerScanPortalContent({
                 </div>
               )}
 
+              {/* Pending Teacher / Lab Approval Banner */}
+              {activeJob.printStatus === "PENDING_APPROVAL" && (
+                <div className="mt-5 rounded-xl border border-blue-300 bg-blue-50 p-5 text-center">
+                  <p className="text-xs font-semibold tracking-wider text-blue-800 uppercase">
+                    Menunggu Persetujuan Guru / Kepala Lab
+                  </p>
+                  <p className="mt-1 text-sm font-medium text-[#1f1b16]">
+                    Dokumen Terkirim — Belum Dicetak
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#5e554a]">
+                    PIN kelas Anda memerlukan persetujuan guru atau admin lab sebelum masuk ke printer. Halaman ini akan otomatis diperbarui saat disetujui.
+                  </p>
+                </div>
+              )}
+
               {/* Hold-to-Print Secret Mode Banner */}
               {activeJob.printStatus === "HOLD_FOR_PICKUP" && (
                 <div className="mt-5 rounded-xl border border-purple-300 bg-purple-50 p-5 text-center">
@@ -1789,10 +1822,13 @@ function CustomerScanPortalContent({
                       activeJob.printStatus === "COMPLETED",
                     active:
                       activeJob.printStatus === "QUEUED" ||
+                      activeJob.printStatus === "PENDING_APPROVAL" ||
                       activeJob.printStatus === "HOLD_FOR_PICKUP",
                     title:
                       activeJob.jobType === "CUSTOM_SERVICE"
                         ? "Antrean pengerjaan toko"
+                        : activeJob.printStatus === "PENDING_APPROVAL"
+                        ? "Persetujuan Guru / Kepala Lab"
                         : "Antrean printer toko",
                     desc:
                       activeJob.jobType === "CUSTOM_SERVICE"
@@ -1801,6 +1837,8 @@ function CustomerScanPortalContent({
                           : activeJob.printStatus === "WAITING_PAYMENT"
                           ? "Masuk antrean toko setelah pembayaran lunas"
                           : "Sedang atau sudah dikerjakan oleh tim toko"
+                        : activeJob.printStatus === "PENDING_APPROVAL"
+                        ? "Menunggu guru atau admin lab menyetujui cetak Anda"
                         : activeJob.printStatus === "HOLD_FOR_PICKUP"
                         ? "Ditahan aman — menunggu Anda menekan Mulai Cetak di depan printer"
                         : activeJob.printStatus === "QUEUED"
@@ -2136,6 +2174,13 @@ function CustomerScanPortalContent({
               />
             ) : (
               <form onSubmit={handleUploadAndOrder} className="mt-4 space-y-4">
+            {shop.accountType === "SCHOOL_LAB" && shop.quotaOnlyMode && (
+              <div className="rounded-xl border border-[#16a34a]/30 bg-[#16a34a]/8 px-4 py-3 text-xs text-[#15803d]">
+                <strong>Portal Cetak Sekolah / Lab</strong> — Menggunakan{" "}
+                <strong>Kode PIN Kuota</strong> (tanpa QRIS/tunai). Wajib isi Nama Lengkap &amp; Kelas sebelum mengirim file.
+              </div>
+            )}
+
             {submitError && (
               <div className="rounded-lg border border-[#dc2626]/20 bg-[#dc2626]/10 p-3.5 text-xs font-medium text-[#dc2626]">
                 {submitError}
@@ -2344,10 +2389,19 @@ function CustomerScanPortalContent({
               <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
                 <div>
                   <label className="mb-1 block text-xs text-[#5e554a]">
-                    Nama pemesan (penanda baki)
+                    {shop.accountType === "SCHOOL_LAB" && shop.quotaOnlyMode
+                      ? "Nama lengkap & kelas / NIS (wajib) *"
+                      : "Nama pemesan (penanda baki)"}
                   </label>
                   <input
-                    placeholder="Contoh: Andi"
+                    required={Boolean(
+                      shop.accountType === "SCHOOL_LAB" && shop.quotaOnlyMode
+                    )}
+                    placeholder={
+                      shop.accountType === "SCHOOL_LAB" && shop.quotaOnlyMode
+                        ? "Contoh: Budi Santoso — XI DKV 1"
+                        : "Contoh: Andi"
+                    }
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     className="h-10 w-full rounded-lg border border-[#1f1b16]/12 bg-white px-3.5 text-sm outline-none focus:border-[#1f1b16]"
@@ -2903,8 +2957,11 @@ function CustomerScanPortalContent({
             {/* Payment Method */}
             <div className="rounded-xl border border-[#1f1b16]/10 bg-[#fdfbf7] p-5">
               <p className="mb-3 text-xs font-medium text-[#1f1b16]">
-                3. Metode pembayaran
+                {shop.accountType === "SCHOOL_LAB" && shop.quotaOnlyMode
+                  ? "3. Kode PIN Kuota Sekolah / Lab"
+                  : "3. Metode pembayaran"}
               </p>
+              {!(shop.accountType === "SCHOOL_LAB" && shop.quotaOnlyMode) && (
               <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2">
                 <button
                   type="button"
@@ -2978,8 +3035,10 @@ function CustomerScanPortalContent({
                   </button>
                 )}
               </div>
+              )}
 
-              {paymentMethod === "QUOTA_PIN" && (
+              {(paymentMethod === "QUOTA_PIN" ||
+                (shop.accountType === "SCHOOL_LAB" && shop.quotaOnlyMode)) && (
                 <div className="mt-3 rounded-xl border border-[#16a34a]/30 bg-[#16a34a]/6 p-3.5">
                   <label className="mb-1.5 block text-xs font-medium text-[#1f1b16]">
                     Masukkan Kode PIN Kelas / Guru *

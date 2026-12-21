@@ -39,7 +39,14 @@ interface QueueTabProps {
   onSelectReceiptJob: (job: PrintJobItem) => void;
   onJobAction: (
     jobId: string,
-    action: "CONFIRM_CASH" | "COMPLETE" | "CANCEL" | "REQUEUE" | "RELEASE_HOLD",
+    action:
+      | "CONFIRM_CASH"
+      | "COMPLETE"
+      | "CANCEL"
+      | "REQUEUE"
+      | "RELEASE_HOLD"
+      | "APPROVE_JOB"
+      | "REJECT_JOB",
     extra?: { resumePageRange?: string }
   ) => void;
 }
@@ -50,6 +57,7 @@ function isActionRequiredJob(j: PrintJobItem): boolean {
   }
   return (
     j.paymentStatus === "PENDING" ||
+    j.printStatus === "PENDING_APPROVAL" ||
     j.printStatus === "HOLD_FOR_PICKUP" ||
     j.printStatus === "FAILED" ||
     j.jobType === "CUSTOM_SERVICE"
@@ -622,6 +630,8 @@ export function QueueTab({
                             ? "text-[#16a34a]"
                             : job.printStatus === "PRINTING"
                             ? "text-[#171717]"
+                            : job.printStatus === "PENDING_APPROVAL"
+                            ? "text-blue-700"
                             : job.printStatus === "HOLD_FOR_PICKUP"
                             ? "text-purple-700"
                             : job.printStatus === "QUEUED"
@@ -636,6 +646,8 @@ export function QueueTab({
                           className={`h-1.5 w-1.5 rounded-full ${
                             job.printStatus === "COMPLETED"
                               ? "bg-[#16a34a]"
+                              : job.printStatus === "PENDING_APPROVAL"
+                              ? "bg-blue-600"
                               : job.printStatus === "HOLD_FOR_PICKUP"
                               ? "bg-purple-600"
                               : job.printStatus === "QUEUED"
@@ -648,6 +660,8 @@ export function QueueTab({
                         />
                         {job.printStatus === "WAITING_PAYMENT"
                           ? "Menunggu pembayaran"
+                          : job.printStatus === "PENDING_APPROVAL"
+                          ? "Menunggu Persetujuan Guru"
                           : job.printStatus === "HOLD_FOR_PICKUP"
                           ? "Ditahan (Tunggu Pelanggan)"
                           : job.printStatus === "QUEUED"
@@ -801,6 +815,39 @@ export function QueueTab({
                         <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
                         <span>Kabari WA</span>
                       </a>
+                    )}
+
+                    {job.printStatus === "PENDING_APPROVAL" && (
+                      <>
+                        {job.storedFilePath && (
+                          <button
+                            disabled={busy}
+                            onClick={() => onJobAction(job.id, "APPROVE_JOB")}
+                            title="Setujui cetak & kirim ke antrean printer"
+                            className="btn-action inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-blue-700 px-3 text-xs font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                            <span>Setujui &amp; Cetak</span>
+                          </button>
+                        )}
+                        <button
+                          disabled={busy}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `Tolak antrean ${job.jobCode} (${job.customerName}) dan kembalikan kuota lembar ke PIN?`
+                              )
+                            ) {
+                              onJobAction(job.id, "REJECT_JOB");
+                            }
+                          }}
+                          title="Tolak cetakan & kembalikan kuota lembar ke PIN"
+                          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#dc2626]/30 bg-[#dc2626]/8 px-2.5 text-xs font-medium text-[#dc2626] hover:bg-[#dc2626]/15 disabled:opacity-50"
+                        >
+                          <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          <span>Tolak &amp; Kembalikan Kuota</span>
+                        </button>
+                      </>
                     )}
 
                     {job.printStatus === "HOLD_FOR_PICKUP" &&

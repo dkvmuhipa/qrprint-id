@@ -65,6 +65,8 @@ model Shop {
   instagramHandle     String                @default("")
   showInDirectory     Boolean               @default(true)
   isFeaturedPartner   Boolean               @default(false)
+  accountType         String                @default("COMMERCIAL") // "COMMERCIAL" | "SCHOOL_LAB"
+  quotaOnlyMode       Boolean               @default(false)
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt
   jobs                PrintJob[]
@@ -198,8 +200,10 @@ model ShopQuotaPin {
   pinCode    String
   maxPages   Int       @default(200)
   usedPages  Int       @default(0)
-  allowColor Boolean   @default(true)
-  isActive   Boolean   @default(true)
+  allowColor      Boolean   @default(true)
+  maxPagesPerJob  Int?
+  requireApproval Boolean   @default(false)
+  isActive        Boolean   @default(true)
   expiresAt  DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
