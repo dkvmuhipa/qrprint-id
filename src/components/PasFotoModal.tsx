@@ -471,7 +471,7 @@ export function PasFotoModal({
                       onChange={(e) => setShowCutMarks(e.target.checked)}
                       className="h-3.5 w-3.5 accent-[#1f1b16]"
                     />
-                    <span>Garis potong</span>
+                    <span>Garis tepi &amp; tanda potong</span>
                   </label>
                 </div>
 

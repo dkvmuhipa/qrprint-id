@@ -144,7 +144,7 @@ export async function generatePasFotoSheet(params: {
   const canvasW = Math.round(paper.w * MM_TO_PX);
   const canvasH = Math.round(paper.h * MM_TO_PX);
   const marginPx = Math.round(6 * MM_TO_PX);
-  const gapPx = Math.round(3.5 * MM_TO_PX);
+  const gapPx = Math.round(4.5 * MM_TO_PX);
   const cellW = Math.round(preset.widthMm * MM_TO_PX);
   const cellH = Math.round(preset.heightMm * MM_TO_PX);
 
@@ -194,9 +194,42 @@ export async function generatePasFotoSheet(params: {
     ctx.drawImage(cellCanvas, x, y, cellW, cellH);
 
     if (showCutMarks) {
-      ctx.strokeStyle = "#b0a99f";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x, y, cellW, cellH);
+      ctx.save();
+      // 1. Garis tepi potong putus-putus tepat di luar area foto
+      ctx.strokeStyle = "#524c46";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 8]);
+      ctx.strokeRect(x - 1.5, y - 1.5, cellW + 3, cellH + 3);
+      ctx.setLineDash([]);
+
+      // 2. Tanda siku potong (crop marks) di 4 sudut luar sel
+      const markLen = Math.round(2.2 * MM_TO_PX);
+      const markOff = 4;
+      ctx.strokeStyle = "#262320";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      // Kiri atas
+      ctx.moveTo(x - markOff - markLen, y);
+      ctx.lineTo(x - markOff, y);
+      ctx.moveTo(x, y - markOff - markLen);
+      ctx.lineTo(x, y - markOff);
+      // Kanan atas
+      ctx.moveTo(x + cellW + markOff, y);
+      ctx.lineTo(x + cellW + markOff + markLen, y);
+      ctx.moveTo(x + cellW, y - markOff - markLen);
+      ctx.lineTo(x + cellW, y - markOff);
+      // Kiri bawah
+      ctx.moveTo(x - markOff - markLen, y + cellH);
+      ctx.lineTo(x - markOff, y + cellH);
+      ctx.moveTo(x, y + cellH + markOff);
+      ctx.lineTo(x, y + cellH + markOff + markLen);
+      // Kanan bawah
+      ctx.moveTo(x + cellW + markOff, y + cellH);
+      ctx.lineTo(x + cellW + markOff + markLen, y + cellH);
+      ctx.moveTo(x + cellW, y + cellH + markOff);
+      ctx.lineTo(x + cellW, y + cellH + markOff + markLen);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
