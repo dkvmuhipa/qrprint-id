@@ -5,7 +5,9 @@ import {
   Camera,
   Check,
   Loader2,
+  Minus,
   Move,
+  Plus,
   RotateCcw,
   RotateCw,
   X,
@@ -18,6 +20,7 @@ import {
   generatePasFotoSheet,
   loadImageFile,
   PASFOTO_PRESETS,
+  type PasFotoCounts,
   type PasFotoCropTransform,
   type PasFotoPaperId,
   type PasFotoSizeId,
@@ -36,11 +39,14 @@ export function PasFotoModal({
 }: PasFotoModalProps) {
   const [sourceImage, setSourceImage] = useState<File | null>(null);
   const [loadedImg, setLoadedImg] = useState<HTMLImageElement | null>(null);
-  const [sizeId, setSizeId] = useState<PasFotoSizeId>("3x4");
+  const [counts, setCounts] = useState<PasFotoCounts>({
+    "4x6": 0,
+    "3x4": 4,
+    "2x3": 4,
+  });
   const [paper, setPaper] = useState<PasFotoPaperId>(
     allowPhotoPaper ? "PHOTO_4X6" : "A4"
   );
-  const [count, setCount] = useState(4);
   const [showCutMarks, setShowCutMarks] = useState(true);
   const [highQuality, setHighQuality] = useState(true);
   const [showFaceGuide, setShowFaceGuide] = useState(true);
@@ -49,7 +55,11 @@ export function PasFotoModal({
   const [generating, setGenerating] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [readyPdf, setReadyPdf] = useState<File | null>(null);
-  const [maxPerSheet, setMaxPerSheet] = useState(8);
+  const [placedInfo, setPlacedInfo] = useState({
+    placed: 8,
+    requested: 8,
+    overflow: 0,
+  });
   const [err, setErr] = useState<string | null>(null);
 
   const cropCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -99,7 +109,9 @@ export function PasFotoModal({
   }, [sourceImage]);
 
   // Live 60fps interactive crop box renderer
-  const preset = PASFOTO_PRESETS[sizeId];
+  const activeCropSizeId: PasFotoSizeId =
+    counts["4x6"] > 0 ? "4x6" : counts["3x4"] > 0 ? "3x4" : "2x3";
+  const preset = PASFOTO_PRESETS[activeCropSizeId];
   const editorW = 200;
   const editorH = Math.round((editorW * preset.heightMm) / preset.widthMm);
 
@@ -129,9 +141,8 @@ export function PasFotoModal({
       generatePasFotoSheet({
         sourceImage,
         loadedImg,
-        sizeId,
+        counts,
         paper,
-        count,
         crop,
         showCutMarks,
         highQuality,
@@ -140,7 +151,11 @@ export function PasFotoModal({
           if (cancelled) return;
           setPreviewUrl(res.previewDataUrl);
           setReadyPdf(res.pdfFile);
-          setMaxPerSheet(res.maxPerSheet);
+          setPlacedInfo({
+            placed: res.placedCount,
+            requested: res.requestedCount,
+            overflow: res.overflowCount,
+          });
         })
         .catch((e) => {
           if (!cancelled) {
@@ -156,7 +171,20 @@ export function PasFotoModal({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [sourceImage, loadedImg, sizeId, paper, count, crop, showCutMarks, highQuality]);
+  }, [sourceImage, loadedImg, counts, paper, crop, showCutMarks, highQuality]);
+
+  const totalRequested = counts["4x6"] + counts["3x4"] + counts["2x3"];
+
+  function updateSizeCount(sId: PasFotoSizeId, delta: number) {
+    setCounts((prev) => {
+      const nextVal = Math.max(0, Math.min(40, prev[sId] + delta));
+      const next = { ...prev, [sId]: nextVal };
+      if (next["4x6"] + next["3x4"] + next["2x3"] < 1) {
+        return prev;
+      }
+      return next;
+    });
+  }
 
   function handlePointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
     if (!loadedImg) return;
@@ -237,56 +265,97 @@ export function PasFotoModal({
             </span>
           </label>
 
-          {/* Size & Sheet Controls */}
-          <div className="grid gap-3 sm:grid-cols-12">
-            <div className="sm:col-span-5">
-              <label className="mb-1 block text-[#5e554a]">Ukuran pas foto</label>
-              <div className="grid grid-cols-3 gap-1.5">
-                {(Object.keys(PASFOTO_PRESETS) as PasFotoSizeId[]).map((id) => (
+          {/* Mixed Size Presets & Per-Size Counters */}
+          <div className="space-y-3 rounded-xl border border-[#1f1b16]/10 bg-white p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-[#1f1b16]">
+                Pilih Paket Campur atau Atur Jumlah per Ukuran:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  {
+                    label: "Paket Lamaran",
+                    c: { "4x6": 2, "3x4": 2, "2x3": 4 },
+                  },
+                  {
+                    label: "Paket Sekolah",
+                    c: { "4x6": 0, "3x4": 4, "2x3": 4 },
+                  },
+                  {
+                    label: "3×4 (6 pcs)",
+                    c: { "4x6": 0, "3x4": 6, "2x3": 0 },
+                  },
+                  {
+                    label: "4×6 (4 pcs)",
+                    c: { "4x6": 4, "3x4": 0, "2x3": 0 },
+                  },
+                ].map((p) => (
                   <button
-                    key={id}
+                    key={p.label}
                     type="button"
-                    onClick={() => setSizeId(id)}
-                    className={`h-9 cursor-pointer rounded-lg border font-mono-num font-medium ${
-                      sizeId === id
-                        ? "border-[#1f1b16] bg-[#1f1b16] text-white"
-                        : "border-[#1f1b16]/12 bg-white text-[#1f1b16]"
-                    }`}
+                    onClick={() => setCounts(p.c)}
+                    className="cursor-pointer rounded-md border border-[#1f1b16]/15 bg-[#f7f4ee] px-2 py-1 text-[10px] font-medium text-[#1f1b16] hover:bg-[#efe9df]"
                   >
-                    {PASFOTO_PRESETS[id].label}
+                    {p.label}
                   </button>
                 ))}
               </div>
             </div>
-            <div className="sm:col-span-4">
-              <label className="mb-1 block text-[#5e554a]">Kertas cetak</label>
-              <select
-                value={paper}
-                onChange={(e) => setPaper(e.target.value as PasFotoPaperId)}
-                className="h-9 w-full rounded-lg border border-[#1f1b16]/12 bg-white px-2.5 text-xs font-medium"
-              >
-                {allowPhotoPaper && (
-                  <option value="PHOTO_4X6">Foto 4R (4×6 in)</option>
-                )}
-                <option value="A4">Kertas A4</option>
-              </select>
-            </div>
-            <div className="sm:col-span-3">
-              <label className="mb-1 block text-[#5e554a]">
-                Jumlah (maks {maxPerSheet})
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={maxPerSheet}
-                value={count}
-                onChange={(e) =>
-                  setCount(
-                    Math.max(1, Math.min(maxPerSheet, Number(e.target.value) || 1))
-                  )
-                }
-                className="font-mono-num h-9 w-full rounded-lg border border-[#1f1b16]/12 bg-white px-3 text-xs font-medium"
-              />
+
+            <div className="grid gap-2.5 sm:grid-cols-12 sm:items-end">
+              {(["2x3", "3x4", "4x6"] as PasFotoSizeId[]).map((id) => (
+                <div
+                  key={id}
+                  className="flex items-center justify-between rounded-lg border border-[#1f1b16]/12 bg-[#fdfbf7] px-2.5 py-1.5 sm:col-span-3"
+                >
+                  <div>
+                    <p className="font-mono-num text-xs font-semibold text-[#1f1b16]">
+                      {PASFOTO_PRESETS[id].label}
+                    </p>
+                    <p className="font-mono-num text-[10px] text-[#7b7266]">
+                      {PASFOTO_PRESETS[id].widthMm}×{PASFOTO_PRESETS[id].heightMm} mm
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={counts[id] === 0 || totalRequested <= 1}
+                      onClick={() => updateSizeCount(id, -1)}
+                      aria-label={`Kurangi ${PASFOTO_PRESETS[id].label}`}
+                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-[#1f1b16]/12 bg-white text-[#1f1b16] hover:bg-[#efe9df] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Minus className="h-3 w-3" strokeWidth={1.8} />
+                    </button>
+                    <span className="font-mono-num min-w-[20px] text-center text-xs font-semibold text-[#1f1b16]">
+                      {counts[id]}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => updateSizeCount(id, 1)}
+                      aria-label={`Tambah ${PASFOTO_PRESETS[id].label}`}
+                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-[#1f1b16]/12 bg-white text-[#1f1b16] hover:bg-[#efe9df]"
+                    >
+                      <Plus className="h-3 w-3" strokeWidth={1.8} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+
+              <div className="sm:col-span-3">
+                <label className="mb-1 block text-[11px] text-[#5e554a]">
+                  Kertas cetak
+                </label>
+                <select
+                  value={paper}
+                  onChange={(e) => setPaper(e.target.value as PasFotoPaperId)}
+                  className="h-9 w-full rounded-lg border border-[#1f1b16]/12 bg-[#fdfbf7] px-2.5 text-xs font-medium"
+                >
+                  {allowPhotoPaper && (
+                    <option value="PHOTO_4X6">Foto 4R (102×152 mm)</option>
+                  )}
+                  <option value="A4">Kertas A4 (210×297 mm)</option>
+                </select>
+              </div>
             </div>
           </div>
 
@@ -517,6 +586,22 @@ export function PasFotoModal({
                       )}
                     </div>
                   ) : null}
+                </div>
+
+                <div className="mt-2 w-full text-center text-[11px]">
+                  <p className="font-mono-num text-[#5e554a]">
+                    Terpasang:{" "}
+                    <strong className="text-[#1f1b16]">
+                      {placedInfo.placed} foto
+                    </strong>{" "}
+                    pada 1 lembar {paper === "PHOTO_4X6" ? "4R" : "A4"}
+                  </p>
+                  {placedInfo.overflow > 0 && (
+                    <p className="mt-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-900">
+                      {placedInfo.overflow} foto tidak muat di 1 lembar{" "}
+                      {paper === "PHOTO_4X6" ? "4R" : "A4"} — kurangi jumlah atau pindah ke kertas A4.
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
