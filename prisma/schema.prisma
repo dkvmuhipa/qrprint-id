@@ -103,6 +103,7 @@ model PrintJob {
   colorMode       String    @default("BW")
   paperSize       String    @default("A4")
   duplex          Boolean   @default(false)
+  printQuality    String    @default("STANDARD") // "STANDARD" | "HIGH"
   pageRange       String    @default("ALL")
   resumePageRange String?
   bindingType     String    @default("NONE")

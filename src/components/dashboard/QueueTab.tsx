@@ -726,6 +726,11 @@ export function QueueTab({
                           ·{" "}
                           {job.paperSize}
                           {job.duplex ? " · Bolak-balik" : ""}
+                          {job.printQuality === "HIGH" && (
+                            <span className="ml-1.5 inline-flex items-center rounded bg-emerald-600/12 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-emerald-800">
+                              High Quality
+                            </span>
+                          )}
                           {job.resumePageRange && (
                             <span className="ml-1.5 inline-flex items-center rounded bg-amber-500/15 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-amber-800">
                               Lanjut hal: {job.resumePageRange}

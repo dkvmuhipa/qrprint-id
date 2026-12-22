@@ -133,6 +133,7 @@ export async function GET(req: Request) {
       rawColorMode: j.colorMode,
       paperSize: j.paperSize,
       duplex: j.duplex,
+      printQuality: j.printQuality || "STANDARD",
       pageRange: j.pageRange,
       totalPrice: j.totalPrice,
       paymentMethod: j.paymentMethod,

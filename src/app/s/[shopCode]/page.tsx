@@ -197,6 +197,9 @@ function CustomerScanPortalContent({
   const [paperSize, setPaperSize] = useState<"A4" | "F4" | "PHOTO_4X6">("A4");
   const [copies, setCopies] = useState(1);
   const [duplex, setDuplex] = useState(false);
+  const [printQuality, setPrintQuality] = useState<"STANDARD" | "HIGH">(
+    "STANDARD"
+  );
   const [pageRange, setPageRange] = useState("ALL");
   const [bindingType, setBindingType] = useState<BindingType>("NONE");
   const [paymentMethod, setPaymentMethod] = useState<
@@ -226,6 +229,7 @@ function CustomerScanPortalContent({
       paperSize: "A4" | "F4" | "PHOTO_4X6";
       copies: number;
       duplex: boolean;
+      printQuality: "STANDARD" | "HIGH";
       pageRange: string;
       bindingType: BindingType;
       subtotal: number;
@@ -811,6 +815,7 @@ function CustomerScanPortalContent({
           paperSize,
           copies,
           duplex: paperSize === "PHOTO_4X6" ? false : duplex,
+          printQuality,
           pageRange: pageRange || "ALL",
           bindingType: paperSize === "PHOTO_4X6" ? "NONE" : bindingType,
           subtotal: priceCalc.totalPrice,
@@ -828,6 +833,7 @@ function CustomerScanPortalContent({
       setPaperSize("A4");
       setCopies(1);
       setDuplex(false);
+      setPrintQuality("STANDARD");
       setPageRange("ALL");
       setBindingType("NONE");
     } catch {
@@ -885,6 +891,7 @@ function CustomerScanPortalContent({
         paperSize: it.paperSize,
         copies: it.copies,
         duplex: it.duplex,
+        printQuality: it.printQuality,
         pageRange: it.pageRange,
         bindingType: it.bindingType,
       }));
@@ -901,6 +908,7 @@ function CustomerScanPortalContent({
           paperSize,
           copies,
           duplex: paperSize === "PHOTO_4X6" ? false : duplex,
+          printQuality,
           pageRange: pageRange || "ALL",
           bindingType: paperSize === "PHOTO_4X6" ? "NONE" : bindingType,
         });
@@ -922,6 +930,7 @@ function CustomerScanPortalContent({
         fd.append("colorMode", only.colorMode);
         fd.append("paperSize", only.paperSize);
         fd.append("duplex", String(only.duplex));
+        fd.append("printQuality", only.printQuality);
         fd.append("pageRange", only.pageRange);
         fd.append("pageCount", String(only.pages));
         fd.append("bindingType", only.bindingType);
@@ -976,6 +985,7 @@ function CustomerScanPortalContent({
               colorMode: it.colorMode,
               paperSize: it.paperSize,
               duplex: it.duplex,
+              printQuality: it.printQuality,
               pageRange: it.pageRange,
               bindingType: it.bindingType,
               pageCount: it.pages,
@@ -2634,6 +2644,9 @@ function CustomerScanPortalContent({
                 if (duplex && paperSize !== "PHOTO_4X6") {
                   activeTags.push("Bolak-balik");
                 }
+                if (printQuality === "HIGH") {
+                  activeTags.push("High Quality");
+                }
                 if (bindingType !== "NONE" && paperSize !== "PHOTO_4X6") {
                   activeTags.push(getBindingLabel(bindingType));
                 }
@@ -2771,6 +2784,55 @@ function CustomerScanPortalContent({
                       )}
                     </p>
                   )}
+              </div>
+
+              {/* Print Quality */}
+              <div>
+                <label className="mb-1.5 block text-xs text-[#5e554a]">
+                  Kualitas cetak
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPrintQuality("STANDARD")}
+                    className={`flex min-h-[38px] cursor-pointer flex-col items-center justify-center rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      printQuality === "STANDARD"
+                        ? "border-[#1f1b16] bg-[#1f1b16] text-[#fdfbf7]"
+                        : "border-[#1f1b16]/12 bg-white text-[#1f1b16] hover:bg-[#efe9df]"
+                    }`}
+                  >
+                    <span>Standar</span>
+                    <span
+                      className={`text-[10px] font-normal ${
+                        printQuality === "STANDARD"
+                          ? "text-[#fdfbf7]/75"
+                          : "text-[#7b7266]"
+                      }`}
+                    >
+                      Cepat · Dokumen harian
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintQuality("HIGH")}
+                    className={`flex min-h-[38px] cursor-pointer flex-col items-center justify-center rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      printQuality === "HIGH"
+                        ? "border-[#16a34a] bg-[#16a34a] text-white"
+                        : "border-[#1f1b16]/12 bg-white text-[#1f1b16] hover:bg-[#efe9df]"
+                    }`}
+                  >
+                    <span>High Quality</span>
+                    <span
+                      className={`text-[10px] font-normal ${
+                        printQuality === "HIGH"
+                          ? "text-white/85"
+                          : "text-[#7b7266]"
+                      }`}
+                    >
+                      Tajam · Foto &amp; Desain
+                    </span>
+                  </button>
+                </div>
               </div>
 
               {/* Page Range */}
@@ -3139,12 +3201,13 @@ function CustomerScanPortalContent({
         <PasFotoModal
           allowPhotoPaper={shop.allowExtraPaper !== false}
           onClose={() => setShowPasFotoModal(false)}
-          onAttachPdf={(pdfFile, targetPaper) => {
+          onAttachPdf={(pdfFile, targetPaper, isHighQuality) => {
             setSelectedFiles([{ file: pdfFile, pages: 1 }]);
             setFile(pdfFile);
             setDetectedPages(1);
             setPageRange("ALL");
             setPaperSize(targetPaper);
+            if (isHighQuality) setPrintQuality("HIGH");
             if (targetPaper === "A4") setColorMode("COLOR");
           }}
         />

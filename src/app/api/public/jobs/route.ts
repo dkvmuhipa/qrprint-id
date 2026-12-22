@@ -73,6 +73,10 @@ export async function POST(req: Request) {
         ? paperSizeRaw
         : "A4";
     const duplex = String(formData.get("duplex")) === "true";
+    const printQualityRaw = String(
+      formData.get("printQuality") || "STANDARD"
+    ).toUpperCase();
+    const printQuality = printQualityRaw === "HIGH" ? "HIGH" : "STANDARD";
     const pageRange = String(formData.get("pageRange") || "ALL").trim() || "ALL";
     const requestedBindingType = normalizeBindingType(
       String(formData.get("bindingType") || "NONE")
@@ -463,6 +467,7 @@ export async function POST(req: Request) {
         colorMode,
         paperSize: effectivePaperSize,
         duplex: effectiveDuplex,
+        printQuality,
         pageRange,
         bindingType: effectiveBindingType,
         bindingPrice: pricing.bindingTotal,
@@ -494,6 +499,7 @@ export async function POST(req: Request) {
           colorMode: job.colorMode,
           paperSize: job.paperSize,
           duplex: job.duplex,
+          printQuality: job.printQuality,
           pageRange: job.pageRange,
           bindingType: job.bindingType,
           bindingPrice: job.bindingPrice,

@@ -34,6 +34,7 @@ interface BatchItemMeta {
   colorMode?: string;
   paperSize?: string;
   duplex?: boolean;
+  printQuality?: string;
   pageRange?: string;
   bindingType?: string;
   pageCount?: number;
@@ -239,6 +240,7 @@ export async function POST(req: Request) {
       colorMode: "BW" | "COLOR" | "AUTO";
       paperSize: "A4" | "F4" | "PHOTO_4X6";
       duplex: boolean;
+      printQuality: "STANDARD" | "HIGH";
       pageRange: string;
       bindingType: "NONE" | "LAKBAN" | "MIKA" | "SPIRAL";
       pricing: ReturnType<typeof calculatePrintPrice>;
@@ -268,6 +270,10 @@ export async function POST(req: Request) {
       const effectiveDuplex = !entitlement.plan.allowDuplex
         ? false
         : Boolean(meta.duplex);
+      const printQuality: "STANDARD" | "HIGH" =
+        String(meta.printQuality || "STANDARD").toUpperCase() === "HIGH"
+          ? "HIGH"
+          : "STANDARD";
       const pageRange = String(meta.pageRange || "ALL").trim() || "ALL";
       const requestedBindingType = normalizeBindingType(
         String(meta.bindingType || "NONE")
@@ -388,6 +394,7 @@ export async function POST(req: Request) {
         colorMode,
         paperSize: effectivePaperSize,
         duplex: effectiveDuplex,
+        printQuality,
         pageRange,
         bindingType: effectiveBindingType,
         pricing,
@@ -574,6 +581,7 @@ export async function POST(req: Request) {
             colorMode: it.colorMode,
             paperSize: it.paperSize,
             duplex: it.duplex,
+            printQuality: it.printQuality,
             pageRange: it.pageRange,
             bindingType: it.bindingType,
             bindingPrice: it.pricing.bindingTotal,
@@ -613,6 +621,7 @@ export async function POST(req: Request) {
           colorMode: leader.colorMode,
           paperSize: leader.paperSize,
           duplex: leader.duplex,
+          printQuality: leader.printQuality,
           pageRange: leader.pageRange,
           bindingType: leader.bindingType,
           bindingPrice: leader.bindingPrice,

@@ -206,6 +206,7 @@ export async function GET(
         colorMode: job.colorMode,
         paperSize: job.paperSize,
         duplex: job.duplex,
+        printQuality: job.printQuality || "STANDARD",
         pageRange: job.pageRange,
         bindingType: job.bindingType,
         bindingPrice: job.bindingPrice,

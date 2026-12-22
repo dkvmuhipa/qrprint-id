@@ -122,6 +122,7 @@ export interface PrintJobItem {
   colorMode: string;
   paperSize: string;
   duplex: boolean;
+  printQuality?: string;
   pageRange: string;
   resumePageRange?: string | null;
   bindingType?: string;

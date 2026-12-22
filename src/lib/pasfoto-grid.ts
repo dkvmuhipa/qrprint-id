@@ -25,9 +25,9 @@ export const DEFAULT_PASFOTO_CROP: PasFotoCropTransform = {
 };
 
 export const PASFOTO_PRESETS: Record<PasFotoSizeId, PasFotoPreset> = {
-  "2x3": { id: "2x3", label: "2×3 cm", widthMm: 21.6, heightMm: 27.9 },
-  "3x4": { id: "3x4", label: "3×4 cm", widthMm: 27.9, heightMm: 38.1 },
-  "4x6": { id: "4x6", label: "4×6 cm", widthMm: 38.1, heightMm: 55.9 },
+  "2x3": { id: "2x3", label: "2×3 cm", widthMm: 20, heightMm: 30 },
+  "3x4": { id: "3x4", label: "3×4 cm", widthMm: 30, heightMm: 40 },
+  "4x6": { id: "4x6", label: "4×6 cm", widthMm: 40, heightMm: 60 },
 };
 
 const PAPER_MM: Record<PasFotoPaperId, { w: number; h: number }> = {
@@ -35,8 +35,6 @@ const PAPER_MM: Record<PasFotoPaperId, { w: number; h: number }> = {
   A4: { w: 210, h: 297 },
 };
 
-const DPI = 300;
-const MM_TO_PX = DPI / 25.4;
 const MM_TO_PT = 72 / 25.4;
 
 function clamp(v: number, min: number, max: number): number {
@@ -107,6 +105,8 @@ export function drawCroppedPasFoto(
   const cy = destY + destH / 2 + clamp(crop.offsetY || 0, -1, 1) * maxPanY;
 
   ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.beginPath();
   ctx.rect(destX, destY, destW, destH);
   ctx.clip();
@@ -135,18 +135,27 @@ export async function generatePasFotoSheet(params: {
   count: number;
   crop?: PasFotoCropTransform;
   showCutMarks?: boolean;
+  highQuality?: boolean;
 }): Promise<GeneratedPasFotoSheet> {
   const preset = PASFOTO_PRESETS[params.sizeId];
   const paper = PAPER_MM[params.paper];
   const showCutMarks = params.showCutMarks !== false;
+  const highQuality = Boolean(params.highQuality);
   const crop = params.crop || DEFAULT_PASFOTO_CROP;
 
-  const canvasW = Math.round(paper.w * MM_TO_PX);
-  const canvasH = Math.round(paper.h * MM_TO_PX);
-  const marginPx = Math.round(6 * MM_TO_PX);
-  const gapPx = Math.round(4.5 * MM_TO_PX);
-  const cellW = Math.round(preset.widthMm * MM_TO_PX);
-  const cellH = Math.round(preset.heightMm * MM_TO_PX);
+  const targetDpi = highQuality
+    ? params.paper === "PHOTO_4X6"
+      ? 600
+      : 450
+    : 300;
+  const mmToPx = targetDpi / 25.4;
+
+  const canvasW = Math.round(paper.w * mmToPx);
+  const canvasH = Math.round(paper.h * mmToPx);
+  const marginPx = Math.round(6 * mmToPx);
+  const gapPx = Math.round(4.5 * mmToPx);
+  const cellW = Math.round(preset.widthMm * mmToPx);
+  const cellH = Math.round(preset.heightMm * mmToPx);
 
   const cols = Math.max(
     1,
@@ -176,6 +185,8 @@ export async function generatePasFotoSheet(params: {
   canvas.height = canvasH;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas tidak tersedia di browser ini.");
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
 
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvasW, canvasH);
@@ -195,18 +206,28 @@ export async function generatePasFotoSheet(params: {
 
     if (showCutMarks) {
       ctx.save();
+      const strokeW = Math.max(2, Math.round(0.25 * mmToPx));
+      const dashLen = Math.max(8, Math.round(1.0 * mmToPx));
+      const dashGap = Math.max(6, Math.round(0.65 * mmToPx));
+      const halfStroke = strokeW / 2;
+
       // 1. Garis tepi potong putus-putus tepat di luar area foto
       ctx.strokeStyle = "#524c46";
-      ctx.lineWidth = 3;
-      ctx.setLineDash([12, 8]);
-      ctx.strokeRect(x - 1.5, y - 1.5, cellW + 3, cellH + 3);
+      ctx.lineWidth = strokeW;
+      ctx.setLineDash([dashLen, dashGap]);
+      ctx.strokeRect(
+        x - halfStroke,
+        y - halfStroke,
+        cellW + strokeW,
+        cellH + strokeW
+      );
       ctx.setLineDash([]);
 
       // 2. Tanda siku potong (crop marks) di 4 sudut luar sel
-      const markLen = Math.round(2.2 * MM_TO_PX);
-      const markOff = 4;
+      const markLen = Math.round(2.2 * mmToPx);
+      const markOff = Math.max(3, Math.round(0.35 * mmToPx));
       ctx.strokeStyle = "#262320";
-      ctx.lineWidth = 3;
+      ctx.lineWidth = strokeW;
       ctx.beginPath();
       // Kiri atas
       ctx.moveTo(x - markOff - markLen, y);
@@ -233,30 +254,37 @@ export async function generatePasFotoSheet(params: {
     }
   }
 
-  const jpegDataUrl = canvas.toDataURL("image/jpeg", 0.94);
-  const base64 = jpegDataUrl.split(",")[1] || "";
+  const previewDataUrl = canvas.toDataURL("image/jpeg", 0.9);
+  const imageDataUrl = highQuality
+    ? canvas.toDataURL("image/png")
+    : canvas.toDataURL("image/jpeg", 0.94);
+  const base64 = imageDataUrl.split(",")[1] || "";
   const bin = atob(base64);
-  const jpegBytes = new Uint8Array(bin.length);
+  const imageBytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) {
-    jpegBytes[i] = bin.charCodeAt(i);
+    imageBytes[i] = bin.charCodeAt(i);
   }
 
   const pdf = await PDFDocument.create();
   const pageW = paper.w * MM_TO_PT;
   const pageH = paper.h * MM_TO_PT;
   const page = pdf.addPage([pageW, pageH]);
-  const embedded = await pdf.embedJpg(jpegBytes);
+  const embedded = highQuality
+    ? await pdf.embedPng(imageBytes)
+    : await pdf.embedJpg(imageBytes);
   page.drawImage(embedded, { x: 0, y: 0, width: pageW, height: pageH });
 
   const pdfBytes = await pdf.save();
   const pdfFile = new File(
     [new Uint8Array(pdfBytes)],
-    `PasFoto-${preset.id}-${placedCount}pcs-${params.paper}.pdf`,
+    `PasFoto-${preset.id}-${placedCount}pcs-${params.paper}${
+      highQuality ? "-HQ" : ""
+    }.pdf`,
     { type: "application/pdf" }
   );
 
   return {
-    previewDataUrl: jpegDataUrl,
+    previewDataUrl,
     pdfFile,
     placedCount,
     maxPerSheet,

@@ -73,6 +73,7 @@ function parseArgs() {
       process.env.QRPRINT_AGENT_KEY ||
       "",
     sumatraPath: process.env.SUMATRA_PDF_PATH || "",
+    highQualityPrinter: String(process.env.HIGH_QUALITY_PRINTER_NAME || "").trim(),
     thermalPrinter: String(process.env.THERMAL_PRINTER_NAME || "").trim(),
     autoPrintReceipt:
       String(process.env.AUTO_PRINT_RECEIPT || "").toLowerCase() === "true",
@@ -204,10 +205,10 @@ function buildSumatraPrintSettings(job) {
     settings.push("paper=A4");
   }
 
-  // 5. Skala cetak: PDF memakai noscale (1:1 presisi, margin tidak berubah); foto/gambar memakai fit
-  const isImageJob =
-    job.paperSize === "PHOTO_4X6" ||
-    String(job.mimeType || "").toLowerCase().startsWith("image/");
+  // 5. Skala cetak: PDF (termasuk Pas Foto 4x6) memakai noscale (1:1 mm presisi); gambar tunggal (JPG/PNG/WEBP) memakai fit
+  const isImageJob = String(job.mimeType || "")
+    .toLowerCase()
+    .startsWith("image/");
   const customScale = String(process.env.PRINT_SCALE_MODE || "").trim().toLowerCase();
   if (customScale === "fit" || customScale === "shrink" || customScale === "noscale") {
     settings.push(customScale);
@@ -241,7 +242,9 @@ async function sendViaSumatraPdf(sumatraExe, filePath, verifiedPrinter, job) {
   args.push(filePath);
 
   log(
-    `[SumatraPDF] Mencetak -> Printer: "${verifiedPrinter || "Default"}" | Settings: "${printSettings}"`
+    `[SumatraPDF] Mencetak${
+      job.printQuality === "HIGH" ? " [High Quality]" : ""
+    } -> Printer: "${verifiedPrinter || "Default"}" | Settings: "${printSettings}"`
   );
 
   const totalSheets = Math.max(
@@ -282,13 +285,21 @@ async function sendToWindowsPrinter(
   sumatraExe
 ) {
   // Validasi targetPrinter harus cocok persis dengan daftar printer lokal Windows (prevent command injection)
-  const verifiedPrinter =
-    job.targetPrinter &&
-    job.targetPrinter !== "Default Printer" &&
+  const highQualityOverride =
+    job.printQuality === "HIGH" &&
+    config?.highQualityPrinter &&
     Array.isArray(allowedPrinters) &&
-    allowedPrinters.includes(job.targetPrinter)
-      ? job.targetPrinter
+    allowedPrinters.includes(config.highQualityPrinter)
+      ? config.highQualityPrinter
       : "";
+  const verifiedPrinter = highQualityOverride
+    ? highQualityOverride
+    : job.targetPrinter &&
+      job.targetPrinter !== "Default Printer" &&
+      Array.isArray(allowedPrinters) &&
+      allowedPrinters.includes(job.targetPrinter)
+    ? job.targetPrinter
+    : "";
 
   const ext = path.extname(filePath).toLowerCase();
 

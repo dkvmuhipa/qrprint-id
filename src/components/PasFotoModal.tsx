@@ -26,7 +26,7 @@ import {
 interface PasFotoModalProps {
   allowPhotoPaper: boolean;
   onClose: () => void;
-  onAttachPdf: (pdfFile: File, paper: PasFotoPaperId) => void;
+  onAttachPdf: (pdfFile: File, paper: PasFotoPaperId, highQuality?: boolean) => void;
 }
 
 export function PasFotoModal({
@@ -42,6 +42,7 @@ export function PasFotoModal({
   );
   const [count, setCount] = useState(4);
   const [showCutMarks, setShowCutMarks] = useState(true);
+  const [highQuality, setHighQuality] = useState(true);
   const [showFaceGuide, setShowFaceGuide] = useState(true);
   const [crop, setCrop] = useState<PasFotoCropTransform>(DEFAULT_PASFOTO_CROP);
 
@@ -133,6 +134,7 @@ export function PasFotoModal({
         count,
         crop,
         showCutMarks,
+        highQuality,
       })
         .then((res) => {
           if (cancelled) return;
@@ -154,7 +156,7 @@ export function PasFotoModal({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [sourceImage, loadedImg, sizeId, paper, count, crop, showCutMarks]);
+  }, [sourceImage, loadedImg, sizeId, paper, count, crop, showCutMarks, highQuality]);
 
   function handlePointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
     if (!loadedImg) return;
@@ -460,19 +462,36 @@ export function PasFotoModal({
 
               {/* RIGHT: Live Printable Grid Preview */}
               <div className="flex flex-col items-center justify-between rounded-xl border border-[#1f1b16]/12 bg-[#e9e4db] p-3.5">
-                <div className="mb-2 flex w-full items-center justify-between text-[11px]">
+                <div className="mb-2 flex w-full flex-wrap items-center justify-between gap-2 text-[11px]">
                   <span className="font-medium text-[#1f1b16]">
-                    2. Hasil Lembar Cetak (300 DPI)
+                    2. Hasil Lembar Cetak (
+                    {highQuality
+                      ? paper === "PHOTO_4X6"
+                        ? "600 DPI · Lossless"
+                        : "450 DPI · Lossless"
+                      : "300 DPI"}
+                    )
                   </span>
-                  <label className="inline-flex cursor-pointer items-center gap-1 text-[10px] text-[#5e554a]">
-                    <input
-                      type="checkbox"
-                      checked={showCutMarks}
-                      onChange={(e) => setShowCutMarks(e.target.checked)}
-                      className="h-3.5 w-3.5 accent-[#1f1b16]"
-                    />
-                    <span>Garis tepi &amp; tanda potong</span>
-                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex cursor-pointer items-center gap-1 text-[10px] font-medium text-[#15803d]">
+                      <input
+                        type="checkbox"
+                        checked={highQuality}
+                        onChange={(e) => setHighQuality(e.target.checked)}
+                        className="h-3.5 w-3.5 accent-[#16a34a]"
+                      />
+                      <span>High Quality</span>
+                    </label>
+                    <label className="inline-flex cursor-pointer items-center gap-1 text-[10px] text-[#5e554a]">
+                      <input
+                        type="checkbox"
+                        checked={showCutMarks}
+                        onChange={(e) => setShowCutMarks(e.target.checked)}
+                        className="h-3.5 w-3.5 accent-[#1f1b16]"
+                      />
+                      <span>Garis tepi &amp; tanda potong</span>
+                    </label>
+                  </div>
                 </div>
 
                 <div className="flex flex-1 items-center justify-center py-1">
@@ -517,7 +536,7 @@ export function PasFotoModal({
             disabled={!readyPdf || generating}
             onClick={() => {
               if (!readyPdf) return;
-              onAttachPdf(readyPdf, paper);
+              onAttachPdf(readyPdf, paper, highQuality);
               onClose();
             }}
             className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[#d9381e] px-4 text-xs font-medium text-white disabled:opacity-50"
