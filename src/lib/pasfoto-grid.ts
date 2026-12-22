@@ -342,26 +342,34 @@ export async function generatePasFotoSheet(params: {
     imageBytes[i] = bin.charCodeAt(i);
   }
 
-  const pdf = await PDFDocument.create();
-  const pageW = paper.w * MM_TO_PT;
-  const pageH = paper.h * MM_TO_PT;
-  const page = pdf.addPage([pageW, pageH]);
-  const embedded = highQuality
-    ? await pdf.embedPng(imageBytes)
-    : await pdf.embedJpg(imageBytes);
-  page.drawImage(embedded, { x: 0, y: 0, width: pageW, height: pageH });
-
   const descParts = sizeOrder
     .filter((sId) => normalizedCounts[sId] > 0)
     .map((sId) => `${sId}x${normalizedCounts[sId]}`);
   const fileLabel = descParts.length > 0 ? descParts.join("-") : "3x4x1";
 
-  const pdfBytes = await pdf.save();
-  const pdfFile = new File(
-    [new Uint8Array(pdfBytes)],
-    `PasFoto-${fileLabel}-${params.paper}${highQuality ? "-HQ" : ""}.pdf`,
-    { type: "application/pdf" }
-  );
+  let pdfFile: File;
+  if (highQuality) {
+    // Kirim PNG lossless langsung agar Print Agent mencetak lewat .NET PrintDocument (Max Driver DPI)
+    pdfFile = new File(
+      [imageBytes],
+      `PasFoto-${fileLabel}-${params.paper}-HQ.png`,
+      { type: "image/png" }
+    );
+  } else {
+    const pdf = await PDFDocument.create();
+    const pageW = paper.w * MM_TO_PT;
+    const pageH = paper.h * MM_TO_PT;
+    const page = pdf.addPage([pageW, pageH]);
+    const embedded = await pdf.embedJpg(imageBytes);
+    page.drawImage(embedded, { x: 0, y: 0, width: pageW, height: pageH });
+
+    const pdfBytes = await pdf.save();
+    pdfFile = new File(
+      [new Uint8Array(pdfBytes)],
+      `PasFoto-${fileLabel}-${params.paper}.pdf`,
+      { type: "application/pdf" }
+    );
+  }
 
   const requestedCount = queue.length;
   const overflowCount = Math.max(0, requestedCount - placedCount);

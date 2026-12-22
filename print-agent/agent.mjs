@@ -259,6 +259,134 @@ async function sendViaSumatraPdf(sumatraExe, filePath, verifiedPrinter, job) {
   });
 }
 
+async function sendViaWindowsHighQualityImage(
+  filePath,
+  verifiedPrinter,
+  job
+) {
+  const isPasFoto = /PasFoto-/i.test(
+    String(job.fileName || path.basename(filePath))
+  );
+  const psScript = `
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Drawing
+$file = $env:HQ_FILE
+$printerName = $env:HQ_PRINTER
+$paperTarget = $env:HQ_PAPER
+$copies = [Math]::Max(1, [Math]::Min(50, [int]$env:HQ_COPIES))
+$useColor = ($env:HQ_COLOR -eq '1')
+$isPasFoto = ($env:HQ_IS_PASFOTO -eq '1')
+
+$img = [System.Drawing.Image]::FromFile($file)
+$doc = New-Object System.Drawing.Printing.PrintDocument
+try {
+  if (-not [string]::IsNullOrWhiteSpace($printerName)) {
+    $doc.PrinterSettings.PrinterName = $printerName
+  }
+  $doc.PrinterSettings.Copies = [int16]$copies
+  $doc.DefaultPageSettings.Color = $useColor
+  $doc.OriginAtMargins = $false
+  $doc.DefaultPageSettings.Margins = New-Object System.Drawing.Printing.Margins(0, 0, 0, 0)
+
+  # Pilih resolusi tertinggi yang didukung driver printer
+  $bestRes = $null
+  $bestScore = -1
+  foreach ($res in $doc.PrinterSettings.PrinterResolutions) {
+    if ($res.X -gt 0 -and $res.Y -gt 0) {
+      $score = $res.X * $res.Y
+      if ($score -gt $bestScore) {
+        $bestScore = $score
+        $bestRes = $res
+      }
+    } elseif ($res.Kind -eq [System.Drawing.Printing.PrinterResolutionKind]::High -and $bestScore -le 0) {
+      $bestRes = $res
+      $bestScore = 0
+    }
+  }
+  if ($null -ne $bestRes) {
+    $doc.DefaultPageSettings.PrinterResolution = $bestRes
+  }
+
+  # Cocokkan ukuran kertas pada driver printer
+  foreach ($ps in $doc.PrinterSettings.PaperSizes) {
+    $pn = $ps.PaperName.ToLowerInvariant()
+    if ($paperTarget -eq 'PHOTO_4X6' -and ($pn -match '4x6|4\s*r|10x15|102x152')) {
+      $doc.DefaultPageSettings.PaperSize = $ps
+      break
+    } elseif ($paperTarget -eq 'F4' -and ($pn -match 'folio|f4|8\.5x13')) {
+      $doc.DefaultPageSettings.PaperSize = $ps
+      break
+    } elseif ($paperTarget -eq 'A4' -and ($pn -eq 'a4' -or $pn -match '\ba4\b')) {
+      $doc.DefaultPageSettings.PaperSize = $ps
+      break
+    }
+  }
+
+  $doc.add_PrintPage({
+    param($sender, $ev)
+    $g = $ev.Graphics
+    $g.PageUnit = [System.Drawing.GraphicsUnit]::Millimeter
+    $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+    $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+    $g.CompositingQuality = [System.Drawing.Drawing2D.CompositingQuality]::HighQuality
+
+    if ($isPasFoto) {
+      $wMm = if ($paperTarget -eq 'PHOTO_4X6') { 102.0 } else { 210.0 }
+      $hMm = if ($paperTarget -eq 'PHOTO_4X6') { 152.0 } else { 297.0 }
+      $g.DrawImage($img, [float]0, [float]0, [float]$wMm, [float]$hMm)
+    } else {
+      $pageW = [float]($ev.PageBounds.Width * 25.4 / 100.0)
+      $pageH = [float]($ev.PageBounds.Height * 25.4 / 100.0)
+      $scale = [Math]::Min($pageW / $img.Width, $pageH / $img.Height)
+      $drawW = [float]($img.Width * $scale)
+      $drawH = [float]($img.Height * $scale)
+      $dx = [float](($pageW - $drawW) / 2.0)
+      $dy = [float](($pageH - $drawH) / 2.0)
+      $g.DrawImage($img, $dx, $dy, $drawW, $drawH)
+    }
+    $ev.HasMorePages = $false
+  })
+
+  $resLabel = if ($null -ne $bestRes) { "$($bestRes.Kind) ($($bestRes.X)x$($bestRes.Y) DPI)" } else { "Default" }
+  Write-Output "RES=$resLabel"
+  $doc.Print()
+} finally {
+  if ($null -ne $img) { $img.Dispose() }
+  if ($null -ne $doc) { $doc.Dispose() }
+}
+`;
+
+  const totalSheets = Math.max(
+    1,
+    (Number(job.pageCount) || 1) * (Number(job.copies) || 1)
+  );
+  const timeoutMs = Math.min(300000, Math.max(60000, totalSheets * 2000));
+  const encoded = Buffer.from(psScript, "utf16le").toString("base64");
+
+  const { stdout } = await execFileAsync(
+    "powershell.exe",
+    ["-NoProfile", "-EncodedCommand", encoded],
+    {
+      timeout: timeoutMs,
+      windowsHide: true,
+      env: {
+        ...process.env,
+        HQ_FILE: filePath,
+        HQ_PRINTER: verifiedPrinter || "",
+        HQ_PAPER: job.paperSize || "A4",
+        HQ_COPIES: String(Math.min(50, Math.max(1, Number(job.copies) || 1))),
+        HQ_COLOR: job.colorMode === "COLOR" || job.colorMode === "AUTO" ? "1" : "0",
+        HQ_IS_PASFOTO: isPasFoto ? "1" : "0",
+      },
+    }
+  );
+  const resMatch = String(stdout || "").match(/RES=(.+)/);
+  log(
+    `[Windows HQ] Mencetak High Quality -> Printer: "${verifiedPrinter || "Default"}" | Paper: ${job.paperSize || "A4"} | Resolution: ${resMatch ? resMatch[1].trim() : "Max Driver"}`
+  );
+}
+
 async function sendViaWindowsShellFallback(filePath, verifiedPrinter, copies) {
   const escapedFile = filePath.replace(/'/g, "''");
   const escapedPrinter = verifiedPrinter.replace(/['"`$;&|]/g, "");
@@ -302,6 +430,19 @@ async function sendToWindowsPrinter(
     : "";
 
   const ext = path.extname(filePath).toLowerCase();
+  const isImageExt = [".png", ".jpg", ".jpeg", ".webp"].includes(ext);
+
+  if (process.platform === "win32" && job.printQuality === "HIGH" && isImageExt) {
+    try {
+      await sendViaWindowsHighQualityImage(filePath, verifiedPrinter, job);
+      return verifiedPrinter;
+    } catch (hqErr) {
+      log(
+        `[Windows HQ] Gagal cetak via .NET PrintDocument (${hqErr.message}), fallback ke SumatraPDF...`,
+        "WARN"
+      );
+    }
+  }
 
   // SumatraPDF mendukung PDF maupun gambar (JPG, PNG, WEBP) secara native dan presisi
   if (sumatraExe && ALLOWED_EXTS.has(ext)) {
