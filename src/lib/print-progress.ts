@@ -31,7 +31,7 @@ function getPendingMap(): Map<string, PendingCompletionEntry> {
 /**
  * Estimates realistic physical printing duration (in milliseconds) based on
  * selected pages, copies, color mode, paper size, and duplexing.
- * Clamped to [10s, 5m].
+ * Clamped to [10s, 45m].
  */
 export function estimatePhysicalPrintDurationMs(
   job: PrintDurationJobLike
@@ -61,7 +61,7 @@ export function estimatePhysicalPrintDurationMs(
     totalMs += Math.ceil(totalPages / 2) * 2_500;
   }
 
-  return Math.max(10_000, Math.min(5 * 60 * 1000, totalMs));
+  return Math.max(10_000, Math.min(45 * 60 * 1000, totalMs));
 }
 
 export function cancelScheduledCompletion(jobId: string): void {
@@ -73,12 +73,19 @@ export function cancelScheduledCompletion(jobId: string): void {
   }
 }
 
-export async function completeJobNow(jobId: string): Promise<void> {
+export async function completeJobNow(
+  jobId: string,
+  opts?: { allowFromFailed?: boolean }
+): Promise<void> {
   cancelScheduledCompletion(jobId);
 
   const job = await prisma.printJob.findUnique({ where: { id: jobId } });
-  // Only complete jobs still in PRINTING so REQUEUE/CANCEL/already-COMPLETED aren't overwritten
-  if (!job || job.printStatus !== "PRINTING") {
+  const canFinalize =
+    job &&
+    (job.printStatus === "PRINTING" ||
+      (opts?.allowFromFailed === true && job.printStatus === "FAILED"));
+  // Only complete jobs still in PRINTING (or FAILED when agent confirms completion)
+  if (!canFinalize) {
     return;
   }
 
@@ -119,14 +126,14 @@ export async function handleAgentJobCompleted(
   }
 
   if (remainingMs <= 1_000) {
-    await completeJobNow(job.id);
+    await completeJobNow(job.id, { allowFromFailed: true });
     return { delayed: false, remainingMs: 0 };
   }
 
   cancelScheduledCompletion(job.id);
   const pending = getPendingMap();
   const timer = setTimeout(() => {
-    completeJobNow(job.id).catch(() => {});
+    completeJobNow(job.id, { allowFromFailed: true }).catch(() => {});
   }, remainingMs);
   timer.unref?.();
 
@@ -164,8 +171,8 @@ export async function finalizeDuePrintingJobs(shopId?: string): Promise<void> {
     if (!Number.isFinite(updatedMs)) continue;
     const ageMs = now - updatedMs;
     const maxHoldMs = Math.max(
-      180_000,
-      estimatePhysicalPrintDurationMs(job) + 45_000
+      5 * 60_000,
+      estimatePhysicalPrintDurationMs(job) + 5 * 60_000
     );
     if (ageMs > maxHoldMs) {
       await prisma.printJob.update({

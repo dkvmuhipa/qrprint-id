@@ -251,7 +251,7 @@ async function sendViaSumatraPdf(sumatraExe, filePath, verifiedPrinter, job) {
     1,
     (Number(job.pageCount) || 1) * (Number(job.copies) || 1)
   );
-  const spoolTimeoutMs = Math.min(300000, Math.max(60000, totalSheets * 1500));
+  const spoolTimeoutMs = Math.min(600000, Math.max(60000, totalSheets * 2000));
 
   await execFileAsync(sumatraExe, args, {
     timeout: spoolTimeoutMs,
@@ -579,7 +579,12 @@ async function cancelWindowsSpoolerJob(verifiedPrinter, safeToken) {
  * Memantau antrean Windows Print Spooler (`Get-PrintJob`) untuk dokumen yang sedang dicetak
  * hingga printer fisik selesai memprosesnya, atau gagalkan jika printer offline/error/macet.
  */
-async function waitForWindowsSpooler(verifiedPrinter, docToken, job) {
+async function waitForWindowsSpooler(
+  verifiedPrinter,
+  docToken,
+  job,
+  onStillPrinting
+) {
   const safeToken = String(docToken || "").replace(/[^A-Za-z0-9-]/g, "");
   if (process.platform !== "win32" || !safeToken) {
     await new Promise((r) => setTimeout(r, 2500));
@@ -592,8 +597,8 @@ async function waitForWindowsSpooler(verifiedPrinter, docToken, job) {
   const pages = Math.max(1, Number(job.pageCount) || 1);
   const copies = Math.max(1, Number(job.copies) || 1);
   const maxWaitMs = Math.min(
-    10 * 60_000,
-    Math.max(90_000, pages * copies * 15_000)
+    45 * 60_000,
+    Math.max(120_000, pages * copies * 20_000)
   );
   const startWait = Date.now();
   const escapedPrinter = String(verifiedPrinter || "").replace(/'/g, "''");
@@ -671,6 +676,11 @@ async function waitForWindowsSpooler(verifiedPrinter, docToken, job) {
       } else {
         wmiStrikes = 0;
       }
+    }
+
+    // Keep-alive heartbeat setiap ~60 detik agar server tahu printer masih aktif mencetak dokumen tebal
+    if (typeof onStillPrinting === "function" && pollCount % 24 === 0) {
+      await onStillPrinting().catch(() => {});
     }
 
     await new Promise((r) => setTimeout(r, 2500));
@@ -1074,7 +1084,14 @@ async function main() {
             spoolResult = await waitForWindowsSpooler(
               verifiedPrinter,
               safeCode,
-              job
+              job,
+              async () => {
+                await fetch(`${config.url}/api/agent/jobs/${job.id}/status`, {
+                  method: "POST",
+                  headers,
+                  body: JSON.stringify({ status: "PRINTING" }),
+                }).catch(() => {});
+              }
             );
             printSucceeded = true;
           } else {
