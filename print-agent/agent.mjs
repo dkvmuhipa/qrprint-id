@@ -283,6 +283,9 @@ try {
   if (-not [string]::IsNullOrWhiteSpace($printerName)) {
     $doc.PrinterSettings.PrinterName = $printerName
   }
+  if (-not [string]::IsNullOrWhiteSpace($env:HQ_DOCNAME)) {
+    $doc.DocumentName = $env:HQ_DOCNAME
+  }
   $doc.PrinterSettings.Copies = [int16]$copies
   $doc.DefaultPageSettings.Color = $useColor
   $doc.OriginAtMargins = $false
@@ -378,6 +381,7 @@ try {
         HQ_COPIES: String(Math.min(50, Math.max(1, Number(job.copies) || 1))),
         HQ_COLOR: job.colorMode === "COLOR" || job.colorMode === "AUTO" ? "1" : "0",
         HQ_IS_PASFOTO: isPasFoto ? "1" : "0",
+        HQ_DOCNAME: `Ngeprint-${String(job.jobCode || "JOB").replace(/[^A-Za-z0-9-]/g, "")}`,
       },
     }
   );
@@ -410,15 +414,16 @@ async function sendToWindowsPrinter(
   filePath,
   job,
   allowedPrinters,
-  sumatraExe
+  sumatraExe,
+  highQualityPrinter = ""
 ) {
   // Validasi targetPrinter harus cocok persis dengan daftar printer lokal Windows (prevent command injection)
   const highQualityOverride =
     job.printQuality === "HIGH" &&
-    config?.highQualityPrinter &&
+    highQualityPrinter &&
     Array.isArray(allowedPrinters) &&
-    allowedPrinters.includes(config.highQualityPrinter)
-      ? config.highQualityPrinter
+    allowedPrinters.includes(highQualityPrinter)
+      ? highQualityPrinter
       : "";
   const verifiedPrinter = highQualityOverride
     ? highQualityOverride
@@ -541,18 +546,6 @@ async function checkWindowsPrinterReady(printerName) {
         reason: `Antrean printer "${resolvedName}" sedang dijeda (Paused).`,
       };
     }
-    if (
-      extStatus === 10 ||
-      errState === 10 ||
-      (stateFlags & 0x2) !== 0 ||
-      (stateFlags & 0x100000) !== 0
-    ) {
-      return {
-        ok: false,
-        printerName: resolvedName,
-        reason: `Printer "${resolvedName}" mengalami error / butuh perhatian operator.`,
-      };
-    }
 
     return { ok: true, printerName: resolvedName };
   } catch {
@@ -608,6 +601,7 @@ async function waitForWindowsSpooler(verifiedPrinter, docToken, job) {
   let sawJob = false;
   let lastStatus = "";
   let errorStrikes = 0;
+  let wmiStrikes = 0;
   let pollCount = 0;
 
   while (Date.now() - startWait <= maxWaitMs) {
@@ -635,12 +629,7 @@ async function waitForWindowsSpooler(verifiedPrinter, docToken, job) {
         );
         return { spoolerDrained: true };
       }
-      // Belum muncul atau langsung selesai — pastikan printer tidak tiba-tiba offline
-      const postCheck = await checkWindowsPrinterReady(verifiedPrinter);
-      if (!postCheck.ok) {
-        await cancelWindowsSpoolerJob(verifiedPrinter, safeToken);
-        throw new Error(postCheck.reason);
-      }
+      // Dokumen ringan sering selesai dicetak sebelum 2,5 detik pertama
       return { spoolerDrained: false };
     }
 
@@ -652,14 +641,15 @@ async function waitForWindowsSpooler(verifiedPrinter, docToken, job) {
       );
     }
 
-    // Deteksi status spooler bermasalah (Offline / Error / PaperOut / Paused / Blocked / UserIntervention)
-    if (
-      /offline|error|paperout|paper_out|blocked|userintervention|paused/i.test(
-        statusText
-      )
-    ) {
+    // Deteksi status spooler fatal; abaikan "error"/"userintervention" bila masih printing/spooling
+    const isActivelyPrinting = /printing|spooling/i.test(statusText);
+    const hasFatalSpoolStatus =
+      /offline|paperout|paper_out|blocked|paused/i.test(statusText) ||
+      (!isActivelyPrinting && /error|userintervention/i.test(statusText));
+
+    if (hasFatalSpoolStatus) {
       errorStrikes += 1;
-      if (errorStrikes >= 2) {
+      if (errorStrikes >= 6) {
         await cancelWindowsSpoolerJob(verifiedPrinter, safeToken);
         throw new Error(
           `Cetak dihentikan karena printer bermasalah (Status Spooler: ${statusText}).`
@@ -669,12 +659,17 @@ async function waitForWindowsSpooler(verifiedPrinter, docToken, job) {
       errorStrikes = 0;
     }
 
-    // Setiap 3 siklus (~7.5 dtk), verifikasi juga status fisik WMI printer saat job masih tertahan di spooler
+    // Setiap 3 siklus (~7.5 dtk), verifikasi status fisik WMI; butuh 3x berturut-turut gagal agar tahan kedipan transisi
     if (pollCount % 3 === 0) {
       const liveCheck = await checkWindowsPrinterReady(verifiedPrinter);
       if (!liveCheck.ok) {
-        await cancelWindowsSpoolerJob(verifiedPrinter, safeToken);
-        throw new Error(liveCheck.reason);
+        wmiStrikes += 1;
+        if (wmiStrikes >= 3) {
+          await cancelWindowsSpoolerJob(verifiedPrinter, safeToken);
+          throw new Error(liveCheck.reason);
+        }
+      } else {
+        wmiStrikes = 0;
       }
     }
 
@@ -1033,6 +1028,7 @@ async function main() {
         });
 
         let localPath = null;
+        let printSucceeded = false;
         const safeCode = String(job.jobCode || "JOB").replace(
           /[^A-Z0-9-]/gi,
           ""
@@ -1072,18 +1068,21 @@ async function main() {
               localPath,
               job,
               printers,
-              sumatraExe
+              sumatraExe,
+              config.highQualityPrinter
             );
             spoolResult = await waitForWindowsSpooler(
               verifiedPrinter,
               safeCode,
               job
             );
+            printSucceeded = true;
           } else {
             log(
               `[SIMULASI] Mencetak "${job.fileName}" dengan opsi [${sumatraSettingsPreview}] ke "${job.targetPrinter}"...`
             );
             await new Promise((r) => setTimeout(r, 2000));
+            printSucceeded = true;
           }
 
           if (localPath) {
@@ -1128,21 +1127,33 @@ async function main() {
             }
           }
 
-          const statusRes = await fetch(
-            `${config.url}/api/agent/jobs/${job.id}/status`,
-            {
-              method: "POST",
-              headers,
-              body: JSON.stringify({
-                status: "COMPLETED",
-                spoolerDrained: spoolResult.spoolerDrained,
-                elapsedMs: Date.now() - printStartMs,
-              }),
+          let statusRes = null;
+          for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+              statusRes = await fetch(
+                `${config.url}/api/agent/jobs/${job.id}/status`,
+                {
+                  method: "POST",
+                  headers,
+                  body: JSON.stringify({
+                    status: "COMPLETED",
+                    spoolerDrained: spoolResult.spoolerDrained,
+                    elapsedMs: Date.now() - printStartMs,
+                  }),
+                }
+              );
+              if (statusRes.ok) break;
+            } catch {
+              // retry transient network errors after print succeeded
             }
-          );
-          const resJson = statusRes.ok
-            ? await statusRes.json().catch(() => ({}))
-            : {};
+            if (attempt < 3) {
+              await new Promise((r) => setTimeout(r, 2000));
+            }
+          }
+          const resJson =
+            statusRes && statusRes.ok
+              ? await statusRes.json().catch(() => ({}))
+              : {};
           if (resJson.delayed && resJson.remainingMs) {
             log(
               `Data cetak ${job.jobCode} terkirim ke printer (estimasi cetak fisik ~${Math.ceil(
@@ -1155,11 +1166,13 @@ async function main() {
         } catch (err) {
           log(`GAGAL mencetak ${job.jobCode}: ${err.message}`);
           if (localPath) await fs.unlink(localPath).catch(() => {});
-          await fetch(`${config.url}/api/agent/jobs/${job.id}/status`, {
-            method: "POST",
-            headers,
-            body: JSON.stringify({ status: "FAILED" }),
-          });
+          if (!printSucceeded) {
+            await fetch(`${config.url}/api/agent/jobs/${job.id}/status`, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({ status: "FAILED" }),
+            }).catch(() => {});
+          }
         }
       }
     } catch {
